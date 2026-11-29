@@ -339,13 +339,21 @@ export type Trip = z.infer<typeof TripSchema>;
 export const BillSchema = z.object({
   id: BillIdSchema,
   tripId: TripIdSchema,
-  /** `{prefix}/{FY}/{0001}`, e.g. "GKH/2026-27/0001". Sequential per FY, never reused. */
-  invoiceNumber: z.string().min(1),
+  /**
+   * `{prefix}/{FY}/{0001}`, e.g. "GKH/2026-27/0001". Assigned at APPROVAL from invoice_counters,
+   * so numbers are sequential per FY with no gaps from rejected drafts. null while DRAFT or
+   * REJECTED (show "DRAFT").
+   */
+  invoiceNumber: z.string().min(1).nullable(),
   quantityTons: TonsSchema,
   ratePerTon: RupeesSchema,
   taxableValue: RupeesSchema,
   cgst: RupeesSchema,
   sgst: RupeesSchema,
+  /**
+   * Place of supply = the delivery site's state_code. Equal to the business state_code ("23")
+   * → CGST 2.5% + SGST 2.5%; otherwise IGST 5%. See docs/DECISIONS.md.
+   */
   igst: RupeesSchema,
   /** Signed, e.g. +0.50 or -0.25. */
   roundOff: z.number(),

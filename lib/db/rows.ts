@@ -241,7 +241,7 @@ export const toTripRow = (t: Trip) => ({
 export const fromBillRow = (r: Row): Bill => ({
   id: str(r.id),
   tripId: str(r.trip_id),
-  invoiceNumber: str(r.invoice_number),
+  invoiceNumber: strOrNull(r.invoice_number),
   quantityTons: num(r.quantity_tons),
   ratePerTon: num(r.rate_per_ton),
   taxableValue: num(r.taxable_value),

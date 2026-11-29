@@ -1,5 +1,5 @@
 {
-  "_note": "SAMPLE DATA — all names, phone numbers, GSTINs, addresses and routes are fictional. Deliberate ambiguities for the demo: Sharma Constructions has two sites (\"which site?\"); two drivers named Ramesh; two trucks ending 3333 (MP 20 and MP 09); site_2 has no rep (falls back to the customer's default rep); Patel Infra has a Maharashtra (27) GSTIN for the IGST case. Bare surnames are left out of driver aliases (they collide with customer names); clarification answers like \"Yadav wala\" match against the candidates' full names. Toll times are demo minutes from dispatch.",
+  "_note": "SAMPLE DATA — all names, phone numbers, GSTINs, addresses and routes are fictional. Deliberate ambiguities for the demo: Sharma Constructions has two sites (\"which site?\"); two drivers named Ramesh; two trucks ending 3333 (MP 20 and MP 09); site_2 has no rep (falls back to the customer's default rep); Patel Infra has a Maharashtra (27) GSTIN and a Nagpur, Maharashtra site (site_7, state 27): place of supply is the site's state, so site_7 is the IGST case. Bare surnames are left out of driver aliases (they collide with customer names); clarification answers like \"Yadav wala\" match against the candidates' full names. Toll times are demo minutes from dispatch.",
   "customers": [
     {
       "id": "cust_1",
@@ -116,6 +116,20 @@
       "repPhone": "+91 90000 00034",
       "weighbridgeId": "wb_5",
       "routeId": "route_6"
+    },
+    {
+      "id": "site_7",
+      "customerId": "cust_3",
+      "name": "Nagpur",
+      "nameHi": "नागपुर",
+      "aliases": ["Nagpur", "Nagpur site", "Nagpur wali", "Hingna", "नागपुर", "नागपुर साइट", "नागपुर वाली", "हिंगना"],
+      "address": "Plot 18, Hingna MIDC, Nagpur, Maharashtra",
+      "pin": "440016",
+      "stateCode": "27",
+      "repName": "Sachin Deshmukh",
+      "repPhone": "+91 90000 00035",
+      "weighbridgeId": "wb_6",
+      "routeId": "route_7"
     }
   ],
   "drivers": [
@@ -206,7 +220,8 @@
     { "id": "wb_2", "name": "Misrod Dharam Kanta", "operatorName": "Santosh Rai", "operatorPhone": "+91 90000 00062", "nearSiteIds": ["site_2"] },
     { "id": "wb_3", "name": "Vijay Nagar Dharam Kanta", "operatorName": "Imran Ali", "operatorPhone": "+91 90000 00063", "nearSiteIds": ["site_3"] },
     { "id": "wb_4", "name": "Bhauri Dharam Kanta", "operatorName": "Pappu Jain", "operatorPhone": "+91 90000 00064", "nearSiteIds": ["site_4"] },
-    { "id": "wb_5", "name": "Sehore-Dewas Highway Kanta", "operatorName": "Govind Singh", "operatorPhone": "+91 90000 00065", "nearSiteIds": ["site_5", "site_6"] }
+    { "id": "wb_5", "name": "Sehore-Dewas Highway Kanta", "operatorName": "Govind Singh", "operatorPhone": "+91 90000 00065", "nearSiteIds": ["site_5", "site_6"] },
+    { "id": "wb_6", "name": "Hingna Dharam Kanta", "operatorName": "Prakash Wankhede", "operatorPhone": "+91 90000 00066", "nearSiteIds": ["site_7"] }
   ],
   "routes": [
     {
@@ -271,6 +286,16 @@
         { "name": "Dewas bypass", "nameHi": "देवास बायपास", "aliases": ["Dewas bypass", "देवास बायपास"], "minutesFromDispatch": 50 }
       ],
       "totalMinutes": 65
+    },
+    {
+      "id": "route_7",
+      "name": "Plant (Indore) to Nagpur, Hingna — sample",
+      "tollPoints": [
+        { "name": "Betul", "nameHi": "बैतूल", "aliases": ["Betul", "Baitul", "बैतूल"], "minutesFromDispatch": 240 },
+        { "name": "Multai", "nameHi": "मुलताई", "aliases": ["Multai", "Multaai", "मुलताई"], "minutesFromDispatch": 300 },
+        { "name": "Pandhurna", "nameHi": "पांढुर्णा", "aliases": ["Pandhurna", "Pandhurana", "पांढुर्णा", "पांढुरना"], "minutesFromDispatch": 360 }
+      ],
+      "totalMinutes": 420
     }
   ]
 }

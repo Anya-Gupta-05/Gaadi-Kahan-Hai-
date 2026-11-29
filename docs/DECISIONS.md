@@ -23,9 +23,8 @@ The template pins `@types/node@^20`; vitest 5 requires `^22 || >=24`. We run Nod
   (section 11) need a Devanagari display name ("शर्मा जी की कोलार रोड साइट", "सोनकच्छ टोल"); picking one
   out of the alias list would be fragile. It is the name as the owner says it, not a legal name.
 - **Toll points also carry `aliases`**, so driver replies like "Sonkatch nikal gaye" can be matched (section 15).
-- **`bills.created_at`** (invoice date) and **`invoice_counters (fy, last_number)`**: the counter makes invoice
-  numbers sequential and never reused even after a bill is rejected. `invoice_number` is NOT NULL: it is
-  assigned when the draft is created, and a rejected bill keeps its number.
+- **`bills.created_at`** and **`invoice_counters (fy, last_number)`**: the counter makes invoice numbers
+  sequential and never reused. (Originally assigned at draft creation — superseded below: now at approval.)
 - **`pending_commands.source`** (JSON: `"OWNER"` or `{contactRole, contactId}`), so a simulator-chat command
   and an owner command can be told apart when resolving the next utterance.
 - **`business.id`** is fixed to 1 (single-row table).
@@ -51,3 +50,38 @@ The template pins `@types/node@^20`; vitest 5 requires `^22 || >=24`. We run Nod
 
 The DB is created and seeded lazily on the first `getDb()` call (first request after server start), not in
 `instrumentation.ts`. Same effect for users, simpler, and `next build` never touches the database.
+
+## 2026-11-29 — Invoice numbers assigned at approval (supersedes the Phase 0 choice)
+
+`bills.invoice_number` is nullable. A DRAFT has no number and the UI shows "DRAFT". The number is taken from
+`invoice_counters` when the bill is APPROVED, so GST invoice numbers are sequential per financial year with no
+gaps from rejected drafts. A REJECTED draft never gets a number.
+
+## 2026-11-29 — Place of supply = delivery site's state
+
+For transported goods the place of supply is where delivery ends, so GST uses the **site's `state_code`**, not
+the customer GSTIN. Site state == business state_code "23" → CGST 2.5% + SGST 2.5%; otherwise IGST 5%.
+Patel Infra keeps its Maharashtra GSTIN (27…); a fourth Patel Infra site, **Nagpur (site_7, state 27)**, with its
+own weighbridge (wb_6, Hingna) and a 3-toll route (route_7: Betul, Multai, Pandhurna), makes IGST demoable.
+CLAUDE.md section 12.1 updated to match.
+
+## 2026-11-30 — Rule parser (Phase 1) judgement calls
+
+- **Pure parser.** `parseCommand(text, context)` gets master data, active trips and the pending command through
+  `ParseContext`; `lib/parser/` never imports the DB. Tests pass seed data in directly.
+- **Time defaults (Asia/Kolkata, fixed +05:30):** a day word with no time ("kal tak") → 18:00 that day; a time of
+  day with no day word → today, or tomorrow if already past; "5 baje" with no subah/shaam → hours 1–6 read as PM.
+- **Fuzzy matching guards:** names match fuzzily only for words longer than 4 letters, never common words, and the
+  first letter must agree (keeps "Rakesh" ≠ "Mahesh"). Misspelt number words (edit distance 1) count only next to a
+  unit, rupee or fraction word, so "chali gayi" is never 40.
+- **"matlab"** is both filler (hidden from `heard`) and a correction marker (kept in tokens). **"haan toh"** is
+  removed as a phrase so it never reads as CONFIRM.
+- **Corrections:** for every field the last mention wins; a bare number right after a marker (nahi / sorry /
+  matlab / I mean) takes the field of the value before it ("rate 60 sorry 61" → 61).
+- **Bills:** a bare number after the quantity is the rate when no rupee word is said ("30 ton 61").
+- **Partial confirmation** ("receiver ko mat bhejo") returns intent `CLARIFICATION_ANSWER` with
+  `skipContactRoles`; it never confirms. Bare "nahi" with a pending card is CANCEL.
+- **Ambiguity narrowing:** an ambiguous truck/driver is resolved when exactly one candidate has an active trip in
+  the stage the intent targets (and, in a chat, belongs to that chat's site/weighbridge/driver).
+- **Noise (section 9.4):** with nothing pending, yes/no words, one-word input, and intents with no recognised
+  entity (e.g. "nikal gayi" with no truck) return UNKNOWN.

@@ -48,11 +48,13 @@ describe("seed files", () => {
     const verma = seed.customers.find((c) => c.name === "Verma Builders")!;
     expect(seed.sites.filter((s) => s.customerId === verma.id)).toHaveLength(1);
     const patel = seed.customers.find((c) => c.name === "Patel Infra")!;
-    expect(seed.sites.filter((s) => s.customerId === patel.id)).toHaveLength(3);
+    expect(seed.sites.filter((s) => s.customerId === patel.id)).toHaveLength(4);
     expect(seed.drivers.filter((d) => d.name.startsWith("Ramesh "))).toHaveLength(2);
     expect(seed.trucks.filter((t) => t.last4 === "3333").map((t) => t.rto).sort()).toEqual(["MP09", "MP20"]);
     expect(seed.sites.some((s) => s.repName === null)).toBe(true);
     expect(seed.customers.some((c) => c.gstin && !c.gstin.startsWith("23"))).toBe(true);
+    // IGST case: place of supply is the site's state, so a site outside MP (23) is needed.
+    expect(seed.sites.filter((s) => s.stateCode !== "23").map((s) => s.id)).toEqual(["site_7"]);
   });
 
   it("use only obviously fake phone numbers", () => {
@@ -72,7 +74,7 @@ describe("database", () => {
   it("creates tables and seeds an empty database", () => {
     db = openDatabase(":memory:");
     const counts = getTableCounts(db);
-    expect(counts).toMatchObject({ customers: 3, sites: 6, drivers: 4, trucks: 4, materials: 5, weighbridges: 5, routes: 6, trips: 0 });
+    expect(counts).toMatchObject({ customers: 3, sites: 7, drivers: 4, trucks: 4, materials: 5, weighbridges: 6, routes: 7, trips: 0 });
   });
 
   it("seeding is idempotent", () => {

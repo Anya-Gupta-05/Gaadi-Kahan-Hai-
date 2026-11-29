@@ -1,0 +1,84 @@
+# Progress — handover log
+
+Relay mode (CLAUDE.md section 17): one person and one Claude Code session at a time, on `main`.
+Read the latest entry before starting; add a new entry when you finish a phase.
+
+Before starting: `git pull origin main` → `npm ci` (if package-lock.json changed) → `npm run lock:check`.
+After a phase: `npm run lint` → `npm test` → `npm run build` → update this file → commit → `git push origin main`.
+
+---
+
+## Setup — Project environment
+
+- **Status:** done
+- **Date:** 2026-11-29 23:04 IST (commit `b78e98a`)
+- **Built:** Node 22 LTS pinned (`.nvmrc`, `engines`, `.npmrc` with save-exact + engine-strict); Next.js 16.4.6
+  app (TypeScript, ESLint, Tailwind 4, App Router); exact package versions; `requirements.lock` +
+  `scripts/lock.mjs` (`npm run lock:write` / `lock:check`); Dockerfile (node:22-slim, with python3/make/g++
+  for better-sqlite3 on arm64), docker-compose.yml, .dockerignore, .env.example, folder structure, README.
+- **Tests:** none
+- **Known issues:** `cacheComponents` is off on purpose (see DECISIONS.md), so `export const dynamic` works.
+
+## Phase 0 — Foundation
+
+- **Status:** done
+- **Date:** 2026-11-29 23:17 IST (commit `dde217f`, merged to main via PR #1 at 23:27 IST)
+- **Built:**
+  - `lib/types.ts`: zod schemas + types for every table (section 7), the parser contract (section 8),
+    every API route body/response (section 16), and the seed files.
+  - `lib/db/`: SQLite singleton on globalThis, schema, idempotent seeding, `resetDatabase()`, row mappers,
+    master-data read helpers (`getCatalog`, `listCustomersWithSites`, …).
+  - `data/seed.json`, `data/business.json`, `data/owner-style.json` (fictional, with the section 7 ambiguities).
+  - `GET /api/health`, `lib/config.ts` (capabilities), placeholder Owner Console showing seed counts.
+- **Tests:** 9 (lib/db/__tests__/db.test.ts)
+- **Known issues:** none. Contract choices are in DECISIONS.md.
+- **Next step:** Phase 1 — rule-based Hinglish parser (section 8).
+
+## Process change + contract decisions
+
+- **Date:** 2026-11-29 23:45 IST
+- Switched to **relay mode** on `main` (CLAUDE.md section 17); old branch `person-a/phase-0` deleted.
+- **Invoice numbers are assigned at approval** (`bills.invoice_number` nullable; drafts show "DRAFT").
+- **Place of supply = delivery site's state.** Added Patel Infra **Nagpur** site (site_7, Maharashtra, state 27)
+  with weighbridge wb_6 and route_7, so IGST can be demoed. Seed is now 7 sites, 6 weighbridges, 7 routes.
+
+## Phase 1 — Hinglish rule parser (section 8)
+
+- **Status:** done
+- **Date:** 2026-11-30 00:01 IST
+- **Built (`lib/parser/`, pure — no DB access):**
+  - `normalize.ts`: NFC, Devanagari digits, punctuation, glued "70mm"/"MP20GA3333", spoken "एमपी"/"em pee",
+    filler and honorific removal.
+  - `numbers.ts`: Hindi number words 0–100 (Roman + Devanagari, spelling variants, edit-distance-1 near units),
+    English words, saade/sawa/paune/dedh/dhai, sau/hazaar, "point", digit-by-digit truck numbers incl. "double three".
+  - `entities.ts`: alias matching (exact → fuzzy JW ≥ 0.88 / edit ≤ 2), trucks (full → RTO+last4 → last4),
+    materials by size, quantities (ton/quintal/kilo, "tees ton do sau kilo"), rates, time words in IST,
+    corrections (last value wins).
+  - `intents.ts`: keyword signals (longest phrase first) + field-support scoring, skip-role detection.
+  - `clarify.ts`: next question in section 8.5 priority (Hindi + English, with options) and answer resolution
+    ("Yadav wala", "pehla", "doosra", site names, "MP 09 wala", numbers).
+  - `rules.ts`: `parseCommand(text, context)` / `parseCommandSync` — pending CONFIRM/CANCEL/partial-skip/answer
+    handling, combined order + truck sentences, chat-context trip resolution, noise rules.
+  - `text.ts` (matchKey, Levenshtein, Jaro-Winkler) and `lexicon.ts` (all word lists — extend here).
+- **Tests:** 157 total — 49 in `rules.test.ts` (all 25 section 8.7 examples, 6 Wispr Flow variants, clarification
+  and context cases), 86 in `numbers.test.ts`, 13 in `normalize.test.ts`, 9 DB tests. Lint, build and
+  `docker compose up --build` (no `.env`) all pass.
+- **Sentences that needed special handling:**
+  - "umm **haan toh** … **matlab** …" — "haan toh" removed as a phrase (else CONFIRM); "matlab" is filler *and* a
+    correction marker.
+  - "**nahi chahiye**" (CANCEL) vs "chahiye" (order); "**bill pass**" (approve) vs "bill"; "**maal mil gaya**" vs
+    "mil gaya" — solved by matching the longest phrase first.
+  - "**Yadav wala**" — bare surnames are not aliases (they collide with Patel Infra / Verma Builders), so answers
+    match the offered options' names.
+  - "गाड़ी नंबर **3333** का वज़न…" — two trucks end in 3333; resolved from the weighbridge chat's active trip.
+  - "double three double three ka bill 30 ton **61**" — bare number after the quantity is the rate.
+  - "**chali gayi**" must not become 40 (chalis); "**do teen ton**" is not 23; "**do sau kilo**" is 200.
+- **Known issues / for later phases:**
+  - Driver location replies ("Sonkatch nikal gaye") currently parse as DISPATCH. There is no location-update
+    intent; Phase 6 should match toll aliases in driver-chat replies before (or instead of) the parser.
+  - A full truck number that matches no truck ("MP 20 9999") yields `missing: ["truckId"]`, so the user is asked
+    "which truck?" rather than told the number is unknown. Phase 2 can surface this better.
+  - Fuzzy matching can map a similar name to a seed name (e.g. "Rakesh" → "Ramesh"); the card shows the
+    correction ("heard → resolved") so the owner can catch it.
+- **Next step:** Phase 2 — state machine, pending commands, /api/command + confirm/cancel, messaging layer and
+  templates, /api/state, events.

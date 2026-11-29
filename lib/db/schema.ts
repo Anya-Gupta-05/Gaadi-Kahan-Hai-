@@ -125,7 +125,7 @@ CREATE INDEX IF NOT EXISTS idx_trips_truck ON trips(truck_id);
 CREATE TABLE IF NOT EXISTS bills (
   id             TEXT PRIMARY KEY,
   trip_id        TEXT NOT NULL REFERENCES trips(id),
-  invoice_number TEXT NOT NULL UNIQUE,
+  invoice_number TEXT UNIQUE,  -- NULL while DRAFT; assigned at approval
   quantity_tons  REAL NOT NULL,
   rate_per_ton   REAL NOT NULL,
   taxable_value  REAL NOT NULL,

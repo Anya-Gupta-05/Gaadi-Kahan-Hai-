@@ -193,8 +193,8 @@ Put shared TypeScript types in `lib/types.ts` and zod schemas next to them.
 Include deliberate ambiguities so the edge cases can be demoed:
 - Customers: **Sharma Constructions** ("Sharma ji", "शर्मा जी") with sites **Kolar Road
   (Bhopal)** and **Hoshangabad Road (Bhopal)** (so "which site?" can be asked);
-  **Verma Builders** (Indore) with one site; **Patel Infra** with three sites
-  (Bhopal, Sehore, Dewas).
+  **Verma Builders** (Indore) with one site; **Patel Infra** with four sites
+  (Bhopal, Sehore, Dewas, and Nagpur in Maharashtra for the IGST case).
 - One site without its own rep (falls back to the customer's default rep).
 - Drivers: **Ramesh Yadav**, **Ramesh Patel** (ambiguity), Suresh Kumar, Mahesh Verma.
 - Trucks: **MP 20 GA 3333**, **MP 09 HG 3333** (same last four digits, different RTO →
@@ -466,13 +466,14 @@ which is an extra, not a requirement.
 
 ### 12.1 Calculation (`lib/billing/calc.ts`, unit-tested)
 - `taxable = quantity_tons × rate_per_ton`.
-- GST 5% (HSN 2517). **Intra-state** (business state_code == place of supply state, i.e. the
-  site's state / customer GSTIN's first two digits): CGST 2.5% + SGST 2.5%. **Inter-state:**
-  IGST 5%.
+- GST 5% (HSN 2517). **Place of supply = the delivery site's state_code** (for transported
+  goods, where delivery ends — not the customer GSTIN). **Intra-state** (site state_code ==
+  business state_code "23"): CGST 2.5% + SGST 2.5%. **Inter-state:** IGST 5%
+  (seed: Patel Infra's Nagpur site, state 27).
 - Round each tax to 2 decimals; total rounded to the nearest rupee with a "Round off" line.
 - Amount in words using the **Indian system** (thousand, lakh, crore).
 - Invoice numbers: `{prefix}/{FY}/{0001}` where FY runs April–March (e.g. `GKH/2026-27/0001`),
-  sequential, never reused.
+  **assigned at approval** (drafts have none and show "DRAFT"), sequential, never reused.
 - Format money with `en-IN` grouping (₹1,00,000.00).
 - Example to test: 30 t × ₹61 = ₹1,830.00 taxable; CGST ₹45.75; SGST ₹45.75; total ₹1,921.50
   → round off +₹0.50 → ₹1,922.
@@ -607,13 +608,9 @@ video). Keep a simple top navigation.
 
 ## 17. Build order (work in phases; commit after each; keep Docker working)
 
-**Team of two, split by folder to avoid conflicts:**
-- **Person A** owns `lib/types.ts`, `lib/db`, `lib/parser`, `lib/trips`, `lib/channels`,
-  `lib/voice`, `lib/tracking`, and `app/api/*`. Phases 0, 1, 2, 4, 6.
-- **Person B** owns `lib/billing`, `lib/pdf`, `assets/fonts`, the pages and components in `app/`
-  (except `app/api`). Phases 5 and 3.
-- Each person works on their own branch and merges to `main` through pull requests. Changes to
-  `lib/types.ts` are made only by Person A; Person B requests them.
+**Relay mode:** one person and one Claude Code session at a time, on main. Before starting:
+git pull origin main, npm ci if package-lock.json changed, npm run lock:check. After
+finishing a phase: lint, test, build, update docs/PROGRESS.md, commit, git push origin main.
 
 - **Phase 0 — Foundation:** next.config externals, Dockerfile, docker-compose.yml,
   .dockerignore, .env.example, `.gitignore` fix (`!.env.example`), `lib/types.ts`, DB module,
