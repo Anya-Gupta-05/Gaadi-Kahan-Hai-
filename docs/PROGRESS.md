@@ -82,3 +82,49 @@ After a phase: `npm run lint` → `npm test` → `npm run build` → update this
     correction ("heard → resolved") so the owner can catch it.
 - **Next step:** Phase 2 — state machine, pending commands, /api/command + confirm/cancel, messaging layer and
   templates, /api/state, events.
+
+## Phase 2 — State machine, commands, messaging, APIs (sections 6, 11, 12.1, 12.2, 16)
+
+- **Status:** done
+- **Date:** 2026-11-30 00:35 IST
+- **Built:**
+  - **Parser fix:** a full truck number that matches no truck ("MP 20 9999") → BLOCKED "यह गाड़ी लिस्ट में नहीं है"
+    (`ParsedCommand.unknownEntities`); partial numbers ("3333") still ask which truck.
+  - `lib/trips/stateMachine.ts` — the only place stages change; guards (dispatch needs BILLED, one active trip per
+    truck naming the existing trip, no bill over an approved bill, reject → LOADING); STAGE_CHANGED event in the
+    same transaction.
+  - `lib/billing/calc.ts` — `computeBill` (paise maths, place of supply = site state), `financialYear` (IST,
+    April–March), `formatInvoiceNumber`, `formatRupees`, e-way threshold. Invoice numbers come from
+    `invoice_counters` inside the approval transaction.
+  - `lib/trips/commands.ts` — `/api/command` (clarification or card, one open pending per source, status answered
+    at once), idempotent `/confirm`, `/cancel`; CREATE_ORDER, ASSIGN_TRUCK (attach to the only ORDERED trip or ask
+    "किस ऑर्डर के लिए?"), combined order + truck, CREATE_BILL (draft, no number), APPROVE_BILL by voice, DISPATCH.
+  - `lib/trips/actions.ts` (all operations), `plan.ts` (message plan + keys), `service.ts` (button actions),
+    `simulator.ts` (role-allowed chat replies), `state.ts` (`/api/state`), `repo.ts`, `lookup.ts`, `tx.ts`.
+  - `lib/channels/` — `MessageChannel`, `SimulatedChannel`, `WhatsAppChannel` stub, `recordMessage` (inside
+    transactions); `templates.ts` in Devanagari for order, loading, dispatch (driver + rep), bill (DOCUMENT,
+    `/api/bills/{id}/pdf`), toll update, weighbridge arrival (3-way), weight report, missed checkpoint, owner
+    alerts, and polite chat replies.
+  - Routes: `/api/command`, `/api/command/[id]/confirm|cancel`, `/api/bills/[id]/approve|edit|reject`,
+    `/api/trips/[id]/dispatch`, `/api/state`, `/api/simulator/reply`, `/api/demo/reset`, `/api/tick` (stub).
+    All zod-validated, `{ ok, data | error }`, AppError → 400/404/409.
+  - `lib/http.ts`, `lib/errors.ts`; schema version 2 with automatic rebuild of older dev databases.
+- **Tests:** 284 total — 88 `stateMachine.test.ts` (every 9×9 transition + guards), 27 `flow.test.ts` (demo steps
+  1–4 with exact recipients, double confirm, skipMessages, voice partial skip, replace/cancel, noise, combined
+  order, corrections, status, unknown truck, dispatch blocked, busy truck, which order, bill after approval,
+  voice approve, reject → re-bill = 0001, consecutive numbers, FY boundary, IGST Nagpur, edit, weighbridge within
+  1% / mismatch / wrong stage, delivery, default-rep fallback, driver stored only, `/api/state`), 9 `calc.test.ts`,
+  51 parser rules, 86 numbers, 13 normalize, 10 DB. Lint and build pass. In Docker with no `.env`, the demo flow
+  was also driven over HTTP (order → Yadav wala → bill → approve → dispatch; double confirm; 400 on a bad body).
+- **Known issues / for later phases:**
+  - `/api/bills/{id}/pdf` does not exist yet (Phase 5), so the bill DOCUMENT link 404s until then.
+  - `/api/trips/[id]/toll` and `/arrive`, the tick logic and auto-run are Phase 6. `arriveAtWeighbridge()` and
+    `arriveById()` already exist in `lib/trips` (used by tests).
+  - Driver replies ("Sonkatch nikal gaye") are stored only; location updates come in Phase 6.
+  - `/api/customers`, `/api/sites` (Customers screen) and `/api/dictionary-words` are not built yet (Phases 3/4).
+  - Receiver-rep names exist only in Roman script, so they appear in Roman inside Hindi messages.
+  - Dispatch ETAs are compressed real time (DEMO_TIME_SCALE=60 → a 195-minute route arrives ~3 minutes later),
+    so messages say e.g. "आज दोपहर 12:03 बजे".
+- **Next step:** Phases 3+4 — all screens wired to the APIs, Wispr Flow command box, browser speech fallback,
+  TTS voice notes.
+

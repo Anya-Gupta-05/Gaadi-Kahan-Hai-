@@ -396,4 +396,20 @@ describe("context and edge cases", () => {
     expect(p.intent).toBe("APPROVE_BILL");
     expect(p.fields.truckId).toBe("trk_1");
   });
+
+  it("a full truck number that matches no truck is reported, not asked about", () => {
+    for (const text of ["MP 20 9999 nikal gayi", "MP 20 GA 9999 pe load karo, Suresh chalayega", "MP 13 4521 ka bill 30 ton 61 rupaye"]) {
+      const p = parse(text);
+      expect(p.unknownEntities?.[0]?.field, text).toBe("truckId");
+      expect(p.missing, text).not.toContain("truckId");
+      expect(p.candidates?.truckId, text).toBeUndefined();
+    }
+    expect(parse("MP 20 9999 nikal gayi").unknownEntities).toEqual([{ field: "truckId", heard: "MP 20 9999" }]);
+  });
+
+  it("a partial number still asks which truck", () => {
+    const p = parse("3333 nikal gayi");
+    expect(p.unknownEntities).toBeUndefined();
+    expect(p.candidates?.truckId?.sort()).toEqual(["trk_1", "trk_2"]);
+  });
 });

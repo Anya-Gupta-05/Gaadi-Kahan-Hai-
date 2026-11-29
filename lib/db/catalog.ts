@@ -1,6 +1,7 @@
 /**
  * Read helpers for master data. Each takes the connection explicitly so tests can pass an
- * in-memory database; app code passes getDb().
+ * in-memory database; app code passes getDb(). Lists keep seed (insertion) order, so
+ * clarification options appear in data/seed.json order ("रमेश यादव या रमेश पटेल?").
  */
 import type Database from "better-sqlite3";
 import type {
@@ -38,17 +39,17 @@ export function getBusiness(db: Db): Business {
 }
 
 export const listCustomers = (db: Db): Customer[] =>
-  all(db, "SELECT * FROM customers ORDER BY name").map(fromCustomerRow);
+  all(db, "SELECT * FROM customers ORDER BY rowid").map(fromCustomerRow);
 
 export const listSites = (db: Db, customerId?: string): Site[] =>
   (customerId
-    ? all(db, "SELECT * FROM sites WHERE customer_id = ? ORDER BY name", customerId)
-    : all(db, "SELECT * FROM sites ORDER BY customer_id, name")
+    ? all(db, "SELECT * FROM sites WHERE customer_id = ? ORDER BY rowid", customerId)
+    : all(db, "SELECT * FROM sites ORDER BY rowid")
   ).map(fromSiteRow);
 
-export const listDrivers = (db: Db): Driver[] => all(db, "SELECT * FROM drivers ORDER BY name").map(fromDriverRow);
+export const listDrivers = (db: Db): Driver[] => all(db, "SELECT * FROM drivers ORDER BY rowid").map(fromDriverRow);
 
-export const listTrucks = (db: Db): Truck[] => all(db, "SELECT * FROM trucks ORDER BY reg_number").map(fromTruckRow);
+export const listTrucks = (db: Db): Truck[] => all(db, "SELECT * FROM trucks ORDER BY rowid").map(fromTruckRow);
 
 export const listMaterials = (db: Db): Material[] =>
   all(db, "SELECT * FROM materials ORDER BY size_mm IS NULL, size_mm").map(fromMaterialRow);

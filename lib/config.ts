@@ -34,3 +34,8 @@ export function getCapabilities(): Capabilities {
     demoTimeScale: getDemoTimeScale(),
   };
 }
+
+/** Real milliseconds for a span of demo minutes (DEMO_TIME_SCALE 60: 1 demo minute = 1 real second). */
+export function demoMinutesToMs(minutes: number): number {
+  return (minutes * 60_000) / getDemoTimeScale();
+}

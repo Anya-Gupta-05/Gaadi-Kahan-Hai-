@@ -1,3 +1,7 @@
+import Database from "better-sqlite3";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 import {
@@ -138,10 +142,26 @@ describe("database", () => {
       },
       status: "AWAITING_CLARIFICATION",
       createdAt: new Date().toISOString(),
+      card: null,
     });
     const row = toPendingCommandRow(pending);
     db.prepare(insertSql("pending_commands", row)).run(row);
     const back = fromPendingCommandRow(db.prepare("SELECT * FROM pending_commands WHERE id = 'pc_1'").get() as Record<string, unknown>);
     expect(PendingCommandSchema.parse(back)).toEqual(pending);
+  });
+
+  it("rebuilds a database made with an older schema version", () => {
+    // A Phase 0 style file: version 1, old pending_commands table.
+    const dir = mkdtempSync(join(tmpdir(), "gkh-"));
+    const file = join(dir, "app.db");
+    const v1 = new Database(file);
+    v1.exec("CREATE TABLE business (id INTEGER PRIMARY KEY); CREATE TABLE pending_commands (id TEXT PRIMARY KEY);");
+    v1.pragma("user_version = 1");
+    v1.close();
+    db = openDatabase(file);
+    expect(db.pragma("user_version", { simple: true })).toBe(2);
+    expect(getTableCounts(db)).toMatchObject({ customers: 3, sites: 7 });
+    const cols = (db.prepare("PRAGMA table_info(pending_commands)").all() as { name: string }[]).map((c) => c.name);
+    expect(cols).toEqual(expect.arrayContaining(["card", "result", "source"]));
   });
 });

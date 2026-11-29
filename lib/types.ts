@@ -487,6 +487,11 @@ export const ParsedCommandSchema = z.object({
   matches: z.array(EntityMatchSchema).optional(),
   /** Partial voice confirmation: "receiver ko mat bhejo" → ["RECEIVER_REP"]. */
   skipContactRoles: z.array(ContactRoleSchema).optional(),
+  /**
+   * Things named in full that do not exist, e.g. a complete truck number "MP 20 9999" that
+   * matches no truck. The API answers "यह गाड़ी लिस्ट में नहीं है" instead of asking "which truck?".
+   */
+  unknownEntities: z.array(z.object({ field: CommandFieldNameSchema, heard: z.string() })).optional(),
 });
 export type ParsedCommand = z.infer<typeof ParsedCommandSchema>;
 
@@ -520,18 +525,6 @@ export const ClarificationSchema = z.object({
   options: z.array(ClarificationOptionSchema),
 });
 export type Clarification = z.infer<typeof ClarificationSchema>;
-
-export const PendingCommandSchema = z.object({
-  id: PendingCommandIdSchema,
-  transcript: z.string(),
-  source: CommandSourceSchema,
-  parsed: ParsedCommandSchema,
-  missingFields: z.array(z.string()),
-  clarification: ClarificationSchema.nullable(),
-  status: PendingStatusSchema,
-  createdAt: IsoDateTimeSchema,
-});
-export type PendingCommand = z.infer<typeof PendingCommandSchema>;
 
 /** All master data, loaded once per request and given to the parser. */
 export type Catalog = {
@@ -602,9 +595,31 @@ export const ConfirmationCardSchema = z.object({
   messages: z.array(PlannedMessageSchema),
   /** Non-blocking notes, e.g. "e-way bill needed (value above ₹50,000)". */
   warnings: z.array(z.string()),
+  /** Spoken names that were corrected: "आपने 'rames yadav' कहा → Ramesh Yadav". */
+  corrections: z.array(z.string()).optional(),
+  /** Trip stage after confirming, e.g. "LOADING". */
+  stageAfter: TripStageSchema.nullable().optional(),
   heard: z.string(),
 });
 export type ConfirmationCard = z.infer<typeof ConfirmationCardSchema>;
+
+/**
+ * Holds the state between a command and its clarification/confirmation (section 7).
+ * At most one AWAITING_* row per source; a new command cancels the old one.
+ */
+export const PendingCommandSchema = z.object({
+  id: PendingCommandIdSchema,
+  transcript: z.string(),
+  source: CommandSourceSchema,
+  parsed: ParsedCommandSchema,
+  missingFields: z.array(z.string()),
+  clarification: ClarificationSchema.nullable(),
+  status: PendingStatusSchema,
+  createdAt: IsoDateTimeSchema,
+  /** Set while AWAITING_CONFIRMATION (and kept after), so the card survives a reload. */
+  card: ConfirmationCardSchema.nullable().optional(),
+});
+export type PendingCommand = z.infer<typeof PendingCommandSchema>;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Joined views for the UI
@@ -771,6 +786,8 @@ export const ExecutionResultSchema = z.object({
   /** Short confirmation for the owner, e.g. "ऑर्डर बन गया". */
   noticeHi: z.string(),
   noticeEn: z.string(),
+  /** Stage of the affected trip after execution. */
+  stage: TripStageSchema.nullable().optional(),
 });
 export type ExecutionResult = z.infer<typeof ExecutionResultSchema>;
 
@@ -797,6 +814,8 @@ export type StateQuery = z.infer<typeof StateQuerySchema>;
 export const StateResponseSchema = z.object({
   /** Server time; pass back as `since` on the next poll. */
   now: IsoDateTimeSchema,
+  /** Same as `now` (named for clarity in the client). */
+  serverTime: IsoDateTimeSchema,
   /** All trips (newest first). */
   trips: z.array(TripViewSchema),
   /** All bills (newest first). */
@@ -809,7 +828,11 @@ export const StateResponseSchema = z.object({
   events: z.array(TripEventSchema),
   /** The open owner pending command, if any (to restore the card after a reload). */
   pending: PendingCommandSchema.nullable(),
+  /** Every open pending command (owner and simulator chats). */
+  pendingBySource: z.array(PendingCommandSchema),
   contacts: z.array(ContactSchema),
+  /** The same contacts grouped by chat role, for the simulator's chat list. */
+  contactsByRole: z.record(ChatRoleSchema, z.array(ContactSchema)),
   capabilities: CapabilitiesSchema,
 });
 export type StateResponse = z.infer<typeof StateResponseSchema>;

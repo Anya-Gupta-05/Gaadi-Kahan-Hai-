@@ -292,6 +292,10 @@ function interpret(norm: Normalized, signals: Signals, ext: Extraction, ctx: Par
       return unknown(norm.heard);
   }
 
+  // A full truck number that matches no truck: report it, do not ask "which truck?".
+  const unknownTruck = ext.unknownTruck !== null && !known(truck) ? ext.unknownTruck : null;
+  if (unknownTruck) d.missing = d.missing.filter((f) => f !== "truckId");
+
   // Section 9.4: nothing recognised → no action.
   const hasEntity = Object.keys(d.fields).length > 0 || Object.keys(d.candidates).length > 0 || ext.unknownTruck !== null;
   if (!hasEntity) return unknown(norm.heard);
@@ -313,6 +317,7 @@ function interpret(norm: Normalized, signals: Signals, ext: Extraction, ctx: Par
   if (d.alsoIntents.length) parsed.alsoIntents = d.alsoIntents;
   if (Object.keys(d.candidates).length) parsed.candidates = d.candidates;
   if (d.matches.length) parsed.matches = d.matches;
+  if (unknownTruck) parsed.unknownEntities = [{ field: "truckId", heard: unknownTruck }];
   return parsed;
 }
 

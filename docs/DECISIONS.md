@@ -85,3 +85,33 @@ CLAUDE.md section 12.1 updated to match.
   the stage the intent targets (and, in a chat, belongs to that chat's site/weighbridge/driver).
 - **Noise (section 9.4):** with nothing pending, yes/no words, one-word input, and intents with no recognised
   entity (e.g. "nikal gayi" with no truck) return UNKNOWN.
+
+## 2026-11-30 — Phase 2: commands, state machine, messaging
+
+- **One open pending command per source** (owner, or each simulator chat). A clarification answer, CONFIRM or
+  CANCEL applies to it; a new command that produces a question or a card cancels and replaces it. A command that
+  is BLOCKED or not understood leaves the open one untouched. **STATUS_QUERY does not replace** an open card: it is
+  answered immediately and logged as a DONE row.
+- **Voice "haan" / "rehne do"** return `CONFIRM_PENDING` / `CANCEL_PENDING`; the client then calls
+  `/api/command/[id]/confirm` or `/cancel`, so `/api/command` itself never executes anything.
+- **Idempotent confirm:** confirm runs in one `IMMEDIATE` transaction; the row becomes DONE with the
+  ExecutionResult stored in `pending_commands.result`. A second confirm returns that stored result.
+- **What the card shows is what is sent:** `lib/trips/plan.ts` renders messages for both the preview and the send,
+  with stable keys (`order.receiver`, `loading.driver`, `dispatch.driver`, `dispatch.receiver`, `bill.customer`).
+  The send re-renders at confirm time, so a dispatch ETA reflects the moment of confirmation. Unticked or
+  `skipMessages` keys are not sent and are logged as `MESSAGE_SKIPPED` events.
+- **Dispatch refused** (bill not approved), by voice or button, records a `DISPATCH_BLOCKED` event and an owner
+  alert (a notification, not a state change), then returns BLOCKED / 409.
+- **A bill command on a trip that already has a DRAFT updates that draft** instead of creating a second one.
+- **ETA** = dispatch time + the site route's `totalMinutes` converted with `DEMO_TIME_SCALE` (real clock time, so
+  the 3-minute demo and the messages agree).
+- **Simulator facts without owner confirmation:** weighbridge weight only at AT_WEIGHBRIDGE; receiver "maal mil
+  gaya" only at WEIGHED. Otherwise a polite reply goes back in that chat and nothing changes. Weight is compared
+  with the approved bill's quantity (else the ordered quantity); > 1% → owner alert with both values and kg.
+- **`/api/command` with a chat source** is handled exactly like `/api/simulator/reply`.
+- **Schema version** (`PRAGMA user_version`, now 2): a database from an older phase is dropped and reseeded on open
+  (demo data only), instead of failing on missing columns.
+- **Master-data lists keep seed order** (not alphabetical), so questions read "रमेश यादव या रमेश पटेल?".
+- **Contract additions (all optional/additive):** `ParsedCommand.unknownEntities`, `PendingCommand.card`,
+  `ConfirmationCard.corrections` + `stageAfter`, `ExecutionResult.stage`, `StateResponse.serverTime` +
+  `pendingBySource` + `contactsByRole`.

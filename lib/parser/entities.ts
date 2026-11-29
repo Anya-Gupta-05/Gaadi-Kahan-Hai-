@@ -160,7 +160,7 @@ function matchTrucks(toks: Tok[], used: Set<number>, catalog: Catalog): { mentio
     if (!ids.length) ids = catalog.trucks.filter((t) => t.rto === rto && t.last4 === num).map((t) => t.id);
     for (let x = k; x <= j; x++) used.add(x);
     if (!ids.length) {
-      unknown = `${rto} ${series} ${num}`.replace(/\s+/g, " ");
+      unknown = [st.text.toUpperCase(), rto.slice(2), series, num].filter(Boolean).join(" ");
       continue;
     }
     mentions.push({ kind: "truck", ids, exact: true, heard: heardOf(k, j + 1), start: k, end: j + 1 });

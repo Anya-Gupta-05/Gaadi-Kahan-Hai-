@@ -345,6 +345,7 @@ export const fromPendingCommandRow = (r: Row): PendingCommand => ({
   clarification: json<PendingCommand["clarification"]>(r.clarification, null),
   status: str(r.status) as PendingCommand["status"],
   createdAt: str(r.created_at),
+  card: json<PendingCommand["card"]>(r.card, null),
 });
 
 export const toPendingCommandRow = (p: PendingCommand) => ({
@@ -356,6 +357,7 @@ export const toPendingCommandRow = (p: PendingCommand) => ({
   clarification: p.clarification === null ? null : JSON.stringify(p.clarification),
   status: p.status,
   created_at: p.createdAt,
+  card: p.card ? JSON.stringify(p.card) : null,
 });
 
 /** `INSERT INTO table (a, b) VALUES (@a, @b)` for the keys of a row object. */

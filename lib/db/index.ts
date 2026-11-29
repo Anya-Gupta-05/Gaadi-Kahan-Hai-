@@ -10,7 +10,7 @@
 import Database from "better-sqlite3";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { SCHEMA_SQL, TABLES_IN_DELETE_ORDER } from "./schema";
+import { SCHEMA_SQL, SCHEMA_VERSION, TABLES_IN_DELETE_ORDER } from "./schema";
 import { DATA_DIR, insertSeed, loadSeedFiles, seedIfEmpty, type SeedData } from "./seed";
 
 export type Db = Database.Database;
@@ -26,9 +26,23 @@ export function openDatabase(file: string = DB_FILE, seedData?: SeedData): Db {
   db.pragma("journal_mode = WAL");
   db.pragma("foreign_keys = ON");
   db.pragma("busy_timeout = 5000");
+  migrate(db);
   db.exec(SCHEMA_SQL);
+  db.pragma(`user_version = ${SCHEMA_VERSION}`);
   seedIfEmpty(db, seedData ?? loadSeedFiles());
   return db;
+}
+
+/** Drops all tables of a database made with an older schema version (demo data only). */
+function migrate(db: Db): void {
+  const version = db.pragma("user_version", { simple: true }) as number;
+  const hasTables = (db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name = 'business'").get() as { n: number }).n > 0;
+  if (!hasTables || version === SCHEMA_VERSION) return;
+  db.pragma("foreign_keys = OFF");
+  db.transaction(() => {
+    for (const table of TABLES_IN_DELETE_ORDER) db.prepare(`DROP TABLE IF EXISTS ${table}`).run();
+  })();
+  db.pragma("foreign_keys = ON");
 }
 
 /** The shared connection for this server process. */

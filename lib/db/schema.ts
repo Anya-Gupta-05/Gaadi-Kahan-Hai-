@@ -4,6 +4,13 @@
  * ISO-8601 UTC strings. Additions beyond section 7 are listed in docs/DECISIONS.md.
  */
 
+/**
+ * Bump when the schema changes. A database with an older version is dropped and reseeded on
+ * open (it only ever holds demo data). Stored in SQLite's PRAGMA user_version.
+ * 1 = Phase 0, 2 = Phase 1/2 (nullable invoice_number, pending_commands.card/result).
+ */
+export const SCHEMA_VERSION = 2;
+
 export const TABLES_IN_DELETE_ORDER = [
   "events",
   "messages",
@@ -184,6 +191,8 @@ CREATE TABLE IF NOT EXISTS pending_commands (
   parsed         TEXT NOT NULL,
   missing_fields TEXT NOT NULL DEFAULT '[]',
   clarification  TEXT,
+  card           TEXT,           -- ConfirmationCard JSON while AWAITING_CONFIRMATION
+  result         TEXT,           -- ExecutionResult JSON once DONE (makes confirm idempotent)
   status         TEXT NOT NULL CHECK (status IN
                    ('AWAITING_CLARIFICATION','AWAITING_CONFIRMATION','DONE','CANCELLED')),
   created_at     TEXT NOT NULL
