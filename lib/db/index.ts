@@ -1,0 +1,64 @@
+/**
+ * The only way to reach the database (CLAUDE.md section 13).
+ *
+ * - One connection per server process, kept on globalThis so dev hot-reload does not open more.
+ * - On first use: create tables if missing, then seed from data/*.json if the DB is empty.
+ *   This runs on the first request after the server starts, never during `next build`.
+ * - Server-only: import from route handlers (`export const runtime = 'nodejs'`) and
+ *   force-dynamic pages, never from client components.
+ */
+import Database from "better-sqlite3";
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
+import { SCHEMA_SQL, TABLES_IN_DELETE_ORDER } from "./schema";
+import { DATA_DIR, insertSeed, loadSeedFiles, seedIfEmpty, type SeedData } from "./seed";
+
+export type Db = Database.Database;
+
+export const DB_FILE = join(DATA_DIR, "app.db");
+
+const globalForDb = globalThis as typeof globalThis & { __gaadiDb?: Db };
+
+/** Opens (or creates) a database, applies the schema and seeds it if empty. */
+export function openDatabase(file: string = DB_FILE, seedData?: SeedData): Db {
+  if (file !== ":memory:") mkdirSync(DATA_DIR, { recursive: true });
+  const db = new Database(file);
+  db.pragma("journal_mode = WAL");
+  db.pragma("foreign_keys = ON");
+  db.pragma("busy_timeout = 5000");
+  db.exec(SCHEMA_SQL);
+  seedIfEmpty(db, seedData ?? loadSeedFiles());
+  return db;
+}
+
+/** The shared connection for this server process. */
+export function getDb(): Db {
+  if (!globalForDb.__gaadiDb) globalForDb.__gaadiDb = openDatabase();
+  return globalForDb.__gaadiDb;
+}
+
+/** Wipes every table and reseeds, in one transaction (POST /api/demo/reset). */
+export function resetDatabase(db: Db = getDb(), seedData: SeedData = loadSeedFiles()): void {
+  db.transaction(() => {
+    for (const table of TABLES_IN_DELETE_ORDER) db.prepare(`DELETE FROM ${table}`).run();
+    insertSeed(db, seedData);
+  })();
+}
+
+/** Runs fn inside a transaction on the shared connection. */
+export function withTransaction<T>(fn: (db: Db) => T, db: Db = getDb()): T {
+  return db.transaction(() => fn(db))();
+}
+
+/** Prefixed unique id, e.g. newId("trip") → "trip_m3k9x2a7f1". */
+export function newId(prefix: string): string {
+  const time = Date.now().toString(36);
+  const rand = Math.floor(Math.random() * 36 ** 4).toString(36).padStart(4, "0");
+  return `${prefix}_${time}${rand}`;
+}
+
+export function nowIso(): string {
+  return new Date().toISOString();
+}
+
+export * from "./catalog";
