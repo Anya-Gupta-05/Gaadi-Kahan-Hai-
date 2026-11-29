@@ -1,0 +1,33 @@
+# requirements.lock — gaadi-kahan-hai
+# Generated: 29 Nov 2026, 10:57 pm (Asia/Kolkata)
+# Recreate with: nvm use && npm ci
+# Do not edit by hand. Regenerate with: npm run lock:write
+
+[runtime]
+node==v22.23.5
+npm==10.9.9
+
+[dependencies]
+better-sqlite3==13.2.0
+next==16.4.6
+pdfkit==0.21.0
+react==19.3.0
+react-dom==19.3.0
+zod==4.6.7
+
+[devDependencies]
+@tailwindcss/turbopack==4.3.3
+@types/better-sqlite3==9.6.0
+@types/node==22.20.7
+@types/pdfkit==0.17.7
+@types/react==19.3.3
+@types/react-dom==19.3.0
+eslint==9.39.5
+eslint-config-next==16.4.6
+tailwindcss==4.3.3
+typescript==5.9.3
+vitest==5.1.2
+
+[package-lock.json]
+lockfileVersion==3
+sha256==7edd25ae615ac23ac0f7db2b702e86bb731f85e86da371863b227c5c141b5ccb
