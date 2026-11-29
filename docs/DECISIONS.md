@@ -115,3 +115,28 @@ CLAUDE.md section 12.1 updated to match.
 - **Contract additions (all optional/additive):** `ParsedCommand.unknownEntities`, `PendingCommand.card`,
   `ConfirmationCard.corrections` + `stageAfter`, `ExecutionResult.stage`, `StateResponse.serverTime` +
   `pendingBySource` + `contactsByRole`.
+
+## 2026-11-30 — Phases 3+4: screens and voice
+
+- **Devanagari rep names:** `customers.default_rep_name_hi` and `sites.rep_name_hi` (nullable; schema version 3).
+  Hindi templates use them and fall back to the Roman name. Weighbridge operator names are still Roman only.
+- **`GET /api/dictionary-words` is `text/plain`** (one word per line, no duplicates, case-insensitive) because it is
+  copied straight to the clipboard; this replaces the JSON shape noted for it in Phase 0. It lists customer, site,
+  driver, material and toll names in Roman and Devanagari, plus truck numbers in display form.
+- **New customers/sites** always get their own names (Roman + Hindi) as aliases, so the parser recognises them at
+  once; a new site is also added to its weighbridge's `near_site_ids`.
+- **One poller for the whole app:** `StateProvider` (in the root layout) polls `/api/state` every 2.5 s and posts
+  `/api/tick` every 5 s; every screen reads it through `usePollingState()`. It does a full reload every ~30 s and
+  after any error, so a server restart or a reset from another tab is picked up.
+- **No hydration mismatches:** all data (and therefore every time) is fetched and formatted on the client with
+  Intl en-IN / Asia/Kolkata. Browser-only values (now, URL params, speech support) use `useSyncExternalStore`,
+  which also satisfies the React compiler lint rules (no setState in effects, no impure render).
+- **Card checkboxes** are derived from the card version (pending id + server `selected` flags), so a voice
+  "receiver ko mat bhejo" resets the local ticks to what the server now says.
+- **Voice confirm/cancel in the UI:** "haan bhej do" → `/api/command` returns CONFIRM_PENDING → the console calls
+  `/confirm` with the currently unticked messages as `skipMessages`.
+- **BLOCKED and noise results keep the text in the box** (so the owner can fix and resend); successful commands clear it.
+- **TTS speaks only after a user action:** clarification questions and status answers right after Enter/Send, and
+  voice notes only when their play button is pressed. Voices are primed on mount (Chrome loads them async).
+- **Unread badges** in the simulator are kept in memory (reset on reload) — enough for the demo.
+- **Components live in `components/`**, browser helpers in `lib/client/`.

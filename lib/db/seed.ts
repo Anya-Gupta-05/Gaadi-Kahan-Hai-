@@ -67,6 +67,7 @@ export function checkReferences(seed: Seed): void {
     if (s.weighbridgeId && !weighbridges.has(s.weighbridgeId)) problems.push(`${s.id}: unknown weighbridge ${s.weighbridgeId}`);
     if (s.routeId && !routes.has(s.routeId)) problems.push(`${s.id}: unknown route ${s.routeId}`);
     if ((s.repName === null) !== (s.repPhone === null)) problems.push(`${s.id}: repName and repPhone must both be set or both null`);
+    if (s.repName === null && s.repNameHi !== null) problems.push(`${s.id}: repNameHi without repName`);
   }
   for (const t of seed.trucks) {
     if (t.defaultDriverId && !drivers.has(t.defaultDriverId)) problems.push(`${t.id}: unknown driver ${t.defaultDriverId}`);

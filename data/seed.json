@@ -5,30 +5,56 @@
       "id": "cust_1",
       "name": "Sharma Constructions",
       "nameHi": "शर्मा जी",
-      "aliases": ["Sharma Constructions", "Sharma Construction", "Sharma ji", "Sharma", "शर्मा कंस्ट्रक्शंस", "शर्मा कंस्ट्रक्शन", "शर्मा जी", "शर्मा"],
+      "aliases": [
+        "Sharma Constructions",
+        "Sharma Construction",
+        "Sharma ji",
+        "Sharma",
+        "शर्मा कंस्ट्रक्शंस",
+        "शर्मा कंस्ट्रक्शन",
+        "शर्मा जी",
+        "शर्मा"
+      ],
       "gstin": "23BBBBB1111B1Z5",
       "mainPhone": "+91 90000 00010",
       "defaultRepName": "Vinod Sharma",
+      "defaultRepNameHi": "विनोद शर्मा",
       "defaultRepPhone": "+91 90000 00011"
     },
     {
       "id": "cust_2",
       "name": "Verma Builders",
       "nameHi": "वर्मा बिल्डर्स",
-      "aliases": ["Verma Builders", "Verma Builder", "Verma ji", "वर्मा बिल्डर्स", "वर्मा बिल्डर", "वर्मा जी"],
+      "aliases": [
+        "Verma Builders",
+        "Verma Builder",
+        "Verma ji",
+        "वर्मा बिल्डर्स",
+        "वर्मा बिल्डर",
+        "वर्मा जी"
+      ],
       "gstin": "23CCCCC2222C1Z5",
       "mainPhone": "+91 90000 00020",
       "defaultRepName": "Rakesh Verma",
+      "defaultRepNameHi": "राकेश वर्मा",
       "defaultRepPhone": "+91 90000 00021"
     },
     {
       "id": "cust_3",
       "name": "Patel Infra",
       "nameHi": "पटेल इंफ्रा",
-      "aliases": ["Patel Infra", "Patel Infrastructure", "Patel ji", "पटेल इंफ्रा", "पटेल इन्फ्रा", "पटेल जी"],
+      "aliases": [
+        "Patel Infra",
+        "Patel Infrastructure",
+        "Patel ji",
+        "पटेल इंफ्रा",
+        "पटेल इन्फ्रा",
+        "पटेल जी"
+      ],
       "gstin": "27DDDDD3333D1Z5",
       "mainPhone": "+91 90000 00030",
       "defaultRepName": "Kiran Joshi",
+      "defaultRepNameHi": "किरण जोशी",
       "defaultRepPhone": "+91 90000 00031"
     }
   ],
@@ -38,11 +64,20 @@
       "customerId": "cust_1",
       "name": "Kolar Road",
       "nameHi": "कोलार रोड",
-      "aliases": ["Kolar Road", "Kolar", "Kolar road site", "Kolar wali", "कोलार रोड", "कोलार", "कोलार वाली"],
+      "aliases": [
+        "Kolar Road",
+        "Kolar",
+        "Kolar road site",
+        "Kolar wali",
+        "कोलार रोड",
+        "कोलार",
+        "कोलार वाली"
+      ],
       "address": "Plot 45, Kolar Road, Bhopal, Madhya Pradesh",
       "pin": "462042",
       "stateCode": "23",
       "repName": "Anil Tiwari",
+      "repNameHi": "अनिल तिवारी",
       "repPhone": "+91 90000 00012",
       "weighbridgeId": "wb_1",
       "routeId": "route_1"
@@ -52,11 +87,20 @@
       "customerId": "cust_1",
       "name": "Hoshangabad Road",
       "nameHi": "होशंगाबाद रोड",
-      "aliases": ["Hoshangabad Road", "Hoshangabad", "Hoshangabad road wali", "Narmadapuram Road", "होशंगाबाद रोड", "होशंगाबाद", "नर्मदापुरम रोड"],
+      "aliases": [
+        "Hoshangabad Road",
+        "Hoshangabad",
+        "Hoshangabad road wali",
+        "Narmadapuram Road",
+        "होशंगाबाद रोड",
+        "होशंगाबाद",
+        "नर्मदापुरम रोड"
+      ],
       "address": "Survey No. 112, Hoshangabad Road, near Misrod, Bhopal, Madhya Pradesh",
       "pin": "462026",
       "stateCode": "23",
       "repName": null,
+      "repNameHi": null,
       "repPhone": null,
       "weighbridgeId": "wb_2",
       "routeId": "route_2"
@@ -66,11 +110,19 @@
       "customerId": "cust_2",
       "name": "Vijay Nagar",
       "nameHi": "विजय नगर",
-      "aliases": ["Vijay Nagar", "Vijaynagar", "Indore", "Indore site", "विजय नगर", "इंदौर"],
+      "aliases": [
+        "Vijay Nagar",
+        "Vijaynagar",
+        "Indore",
+        "Indore site",
+        "विजय नगर",
+        "इंदौर"
+      ],
       "address": "Scheme 54, Vijay Nagar, Indore, Madhya Pradesh",
       "pin": "452010",
       "stateCode": "23",
       "repName": "Deepak Mishra",
+      "repNameHi": "दीपक मिश्रा",
       "repPhone": "+91 90000 00022",
       "weighbridgeId": "wb_3",
       "routeId": "route_3"
@@ -80,11 +132,18 @@
       "customerId": "cust_3",
       "name": "Bhopal (Bhauri)",
       "nameHi": "भोपाल (भौंरी)",
-      "aliases": ["Bhopal", "Bhopal site", "Bhauri", "भोपाल", "भौंरी"],
+      "aliases": [
+        "Bhopal",
+        "Bhopal site",
+        "Bhauri",
+        "भोपाल",
+        "भौंरी"
+      ],
       "address": "Bhauri Industrial Area, Bhopal, Madhya Pradesh",
       "pin": "462030",
       "stateCode": "23",
       "repName": "Sunil Rathore",
+      "repNameHi": "सुनील राठौर",
       "repPhone": "+91 90000 00032",
       "weighbridgeId": "wb_4",
       "routeId": "route_4"
@@ -94,11 +153,16 @@
       "customerId": "cust_3",
       "name": "Sehore",
       "nameHi": "सीहोर",
-      "aliases": ["Sehore", "Sehore site", "सीहोर"],
+      "aliases": [
+        "Sehore",
+        "Sehore site",
+        "सीहोर"
+      ],
       "address": "Bhopal Naka, Indore-Bhopal Highway, Sehore, Madhya Pradesh",
       "pin": "466001",
       "stateCode": "23",
       "repName": "Manoj Chouhan",
+      "repNameHi": "मनोज चौहान",
       "repPhone": "+91 90000 00033",
       "weighbridgeId": "wb_5",
       "routeId": "route_5"
@@ -108,11 +172,16 @@
       "customerId": "cust_3",
       "name": "Dewas",
       "nameHi": "देवास",
-      "aliases": ["Dewas", "Dewas site", "देवास"],
+      "aliases": [
+        "Dewas",
+        "Dewas site",
+        "देवास"
+      ],
       "address": "Industrial Area No. 2, A.B. Road, Dewas, Madhya Pradesh",
       "pin": "455001",
       "stateCode": "23",
       "repName": "Ajay Pawar",
+      "repNameHi": "अजय पवार",
       "repPhone": "+91 90000 00034",
       "weighbridgeId": "wb_5",
       "routeId": "route_6"
@@ -122,11 +191,21 @@
       "customerId": "cust_3",
       "name": "Nagpur",
       "nameHi": "नागपुर",
-      "aliases": ["Nagpur", "Nagpur site", "Nagpur wali", "Hingna", "नागपुर", "नागपुर साइट", "नागपुर वाली", "हिंगना"],
+      "aliases": [
+        "Nagpur",
+        "Nagpur site",
+        "Nagpur wali",
+        "Hingna",
+        "नागपुर",
+        "नागपुर साइट",
+        "नागपुर वाली",
+        "हिंगना"
+      ],
       "address": "Plot 18, Hingna MIDC, Nagpur, Maharashtra",
       "pin": "440016",
       "stateCode": "27",
       "repName": "Sachin Deshmukh",
+      "repNameHi": "सचिन देशमुख",
       "repPhone": "+91 90000 00035",
       "weighbridgeId": "wb_6",
       "routeId": "route_7"
@@ -137,36 +216,84 @@
       "id": "drv_1",
       "name": "Ramesh Yadav",
       "nameHi": "रमेश यादव",
-      "aliases": ["Ramesh Yadav", "Ramesh", "रमेश यादव", "रमेश"],
+      "aliases": [
+        "Ramesh Yadav",
+        "Ramesh",
+        "रमेश यादव",
+        "रमेश"
+      ],
       "phone": "+91 90000 00051"
     },
     {
       "id": "drv_2",
       "name": "Ramesh Patel",
       "nameHi": "रमेश पटेल",
-      "aliases": ["Ramesh Patel", "Ramesh", "रमेश पटेल", "रमेश"],
+      "aliases": [
+        "Ramesh Patel",
+        "Ramesh",
+        "रमेश पटेल",
+        "रमेश"
+      ],
       "phone": "+91 90000 00052"
     },
     {
       "id": "drv_3",
       "name": "Suresh Kumar",
       "nameHi": "सुरेश कुमार",
-      "aliases": ["Suresh Kumar", "Suresh", "सुरेश कुमार", "सुरेश"],
+      "aliases": [
+        "Suresh Kumar",
+        "Suresh",
+        "सुरेश कुमार",
+        "सुरेश"
+      ],
       "phone": "+91 90000 00053"
     },
     {
       "id": "drv_4",
       "name": "Mahesh Verma",
       "nameHi": "महेश वर्मा",
-      "aliases": ["Mahesh Verma", "Mahesh", "महेश वर्मा", "महेश"],
+      "aliases": [
+        "Mahesh Verma",
+        "Mahesh",
+        "महेश वर्मा",
+        "महेश"
+      ],
       "phone": "+91 90000 00054"
     }
   ],
   "trucks": [
-    { "id": "trk_1", "regNumber": "MP20GA3333", "display": "MP 20 GA 3333", "rto": "MP20", "last4": "3333", "defaultDriverId": null },
-    { "id": "trk_2", "regNumber": "MP09HG3333", "display": "MP 09 HG 3333", "rto": "MP09", "last4": "3333", "defaultDriverId": null },
-    { "id": "trk_3", "regNumber": "MP09HG4521", "display": "MP 09 HG 4521", "rto": "MP09", "last4": "4521", "defaultDriverId": "drv_4" },
-    { "id": "trk_4", "regNumber": "MP13GA7788", "display": "MP 13 GA 7788", "rto": "MP13", "last4": "7788", "defaultDriverId": "drv_3" }
+    {
+      "id": "trk_1",
+      "regNumber": "MP20GA3333",
+      "display": "MP 20 GA 3333",
+      "rto": "MP20",
+      "last4": "3333",
+      "defaultDriverId": null
+    },
+    {
+      "id": "trk_2",
+      "regNumber": "MP09HG3333",
+      "display": "MP 09 HG 3333",
+      "rto": "MP09",
+      "last4": "3333",
+      "defaultDriverId": null
+    },
+    {
+      "id": "trk_3",
+      "regNumber": "MP09HG4521",
+      "display": "MP 09 HG 4521",
+      "rto": "MP09",
+      "last4": "4521",
+      "defaultDriverId": "drv_4"
+    },
+    {
+      "id": "trk_4",
+      "regNumber": "MP13GA7788",
+      "display": "MP 13 GA 7788",
+      "rto": "MP13",
+      "last4": "7788",
+      "defaultDriverId": "drv_3"
+    }
   ],
   "materials": [
     {
@@ -174,7 +301,19 @@
       "name": "10 mm gitti",
       "nameHi": "10 mm गिट्टी",
       "sizeMm": 10,
-      "aliases": ["10 mm", "10mm", "10 mm gitti", "10 wali", "das mm", "dus mm", "das ki gitti", "10 एमएम", "10 mm गिट्टी", "दस एमएम", "दस की गिट्टी"],
+      "aliases": [
+        "10 mm",
+        "10mm",
+        "10 mm gitti",
+        "10 wali",
+        "das mm",
+        "dus mm",
+        "das ki gitti",
+        "10 एमएम",
+        "10 mm गिट्टी",
+        "दस एमएम",
+        "दस की गिट्टी"
+      ],
       "hsn": "2517",
       "gstRate": 5
     },
@@ -183,7 +322,19 @@
       "name": "20 mm gitti",
       "nameHi": "20 mm गिट्टी",
       "sizeMm": 20,
-      "aliases": ["20 mm", "20mm", "20 mm gitti", "20 wali", "bees mm", "bis mm", "bees ki gitti", "20 एमएम", "20 mm गिट्टी", "बीस एमएम", "बीस की गिट्टी"],
+      "aliases": [
+        "20 mm",
+        "20mm",
+        "20 mm gitti",
+        "20 wali",
+        "bees mm",
+        "bis mm",
+        "bees ki gitti",
+        "20 एमएम",
+        "20 mm गिट्टी",
+        "बीस एमएम",
+        "बीस की गिट्टी"
+      ],
       "hsn": "2517",
       "gstRate": 5
     },
@@ -192,7 +343,19 @@
       "name": "40 mm gitti",
       "nameHi": "40 mm गिट्टी",
       "sizeMm": 40,
-      "aliases": ["40 mm", "40mm", "40 mm gitti", "40 wali", "chalis mm", "chaalis mm", "chalis ki gitti", "40 एमएम", "40 mm गिट्टी", "चालीस एमएम", "चालीस की गिट्टी"],
+      "aliases": [
+        "40 mm",
+        "40mm",
+        "40 mm gitti",
+        "40 wali",
+        "chalis mm",
+        "chaalis mm",
+        "chalis ki gitti",
+        "40 एमएम",
+        "40 mm गिट्टी",
+        "चालीस एमएम",
+        "चालीस की गिट्टी"
+      ],
       "hsn": "2517",
       "gstRate": 5
     },
@@ -201,7 +364,18 @@
       "name": "70 mm gitti",
       "nameHi": "70 mm गिट्टी",
       "sizeMm": 70,
-      "aliases": ["70 mm", "70mm", "70 mm gitti", "70 wali", "sattar mm", "sattar ki gitti", "70 एमएम", "70 mm गिट्टी", "सत्तर एमएम", "सत्तर की गिट्टी"],
+      "aliases": [
+        "70 mm",
+        "70mm",
+        "70 mm gitti",
+        "70 wali",
+        "sattar mm",
+        "sattar ki gitti",
+        "70 एमएम",
+        "70 mm गिट्टी",
+        "सत्तर एमएम",
+        "सत्तर की गिट्टी"
+      ],
       "hsn": "2517",
       "gstRate": 5
     },
@@ -210,28 +384,124 @@
       "name": "Stone dust",
       "nameHi": "स्टोन डस्ट",
       "sizeMm": null,
-      "aliases": ["dust", "stone dust", "dast", "crusher dust", "डस्ट", "स्टोन डस्ट"],
+      "aliases": [
+        "dust",
+        "stone dust",
+        "dast",
+        "crusher dust",
+        "डस्ट",
+        "स्टोन डस्ट"
+      ],
       "hsn": "2517",
       "gstRate": 5
     }
   ],
   "weighbridges": [
-    { "id": "wb_1", "name": "Kolar Dharam Kanta", "operatorName": "Bablu Khan", "operatorPhone": "+91 90000 00061", "nearSiteIds": ["site_1"] },
-    { "id": "wb_2", "name": "Misrod Dharam Kanta", "operatorName": "Santosh Rai", "operatorPhone": "+91 90000 00062", "nearSiteIds": ["site_2"] },
-    { "id": "wb_3", "name": "Vijay Nagar Dharam Kanta", "operatorName": "Imran Ali", "operatorPhone": "+91 90000 00063", "nearSiteIds": ["site_3"] },
-    { "id": "wb_4", "name": "Bhauri Dharam Kanta", "operatorName": "Pappu Jain", "operatorPhone": "+91 90000 00064", "nearSiteIds": ["site_4"] },
-    { "id": "wb_5", "name": "Sehore-Dewas Highway Kanta", "operatorName": "Govind Singh", "operatorPhone": "+91 90000 00065", "nearSiteIds": ["site_5", "site_6"] },
-    { "id": "wb_6", "name": "Hingna Dharam Kanta", "operatorName": "Prakash Wankhede", "operatorPhone": "+91 90000 00066", "nearSiteIds": ["site_7"] }
+    {
+      "id": "wb_1",
+      "name": "Kolar Dharam Kanta",
+      "operatorName": "Bablu Khan",
+      "operatorPhone": "+91 90000 00061",
+      "nearSiteIds": [
+        "site_1"
+      ]
+    },
+    {
+      "id": "wb_2",
+      "name": "Misrod Dharam Kanta",
+      "operatorName": "Santosh Rai",
+      "operatorPhone": "+91 90000 00062",
+      "nearSiteIds": [
+        "site_2"
+      ]
+    },
+    {
+      "id": "wb_3",
+      "name": "Vijay Nagar Dharam Kanta",
+      "operatorName": "Imran Ali",
+      "operatorPhone": "+91 90000 00063",
+      "nearSiteIds": [
+        "site_3"
+      ]
+    },
+    {
+      "id": "wb_4",
+      "name": "Bhauri Dharam Kanta",
+      "operatorName": "Pappu Jain",
+      "operatorPhone": "+91 90000 00064",
+      "nearSiteIds": [
+        "site_4"
+      ]
+    },
+    {
+      "id": "wb_5",
+      "name": "Sehore-Dewas Highway Kanta",
+      "operatorName": "Govind Singh",
+      "operatorPhone": "+91 90000 00065",
+      "nearSiteIds": [
+        "site_5",
+        "site_6"
+      ]
+    },
+    {
+      "id": "wb_6",
+      "name": "Hingna Dharam Kanta",
+      "operatorName": "Prakash Wankhede",
+      "operatorPhone": "+91 90000 00066",
+      "nearSiteIds": [
+        "site_7"
+      ]
+    }
   ],
   "routes": [
     {
       "id": "route_1",
       "name": "Plant (Indore) to Bhopal, Kolar Road — sample",
       "tollPoints": [
-        { "name": "Dewas", "nameHi": "देवास", "aliases": ["Dewas", "Dewas toll", "देवास", "देवास टोल"], "minutesFromDispatch": 40 },
-        { "name": "Sonkatch", "nameHi": "सोनकच्छ", "aliases": ["Sonkatch", "Sonkach", "Sonkachh", "सोनकच्छ", "सोनकच"], "minutesFromDispatch": 75 },
-        { "name": "Ashta", "nameHi": "आष्टा", "aliases": ["Ashta", "Aashta", "आष्टा"], "minutesFromDispatch": 120 },
-        { "name": "Bhopal bypass", "nameHi": "भोपाल बायपास", "aliases": ["Bhopal bypass", "bypass", "भोपाल बायपास", "बायपास"], "minutesFromDispatch": 170 }
+        {
+          "name": "Dewas",
+          "nameHi": "देवास",
+          "aliases": [
+            "Dewas",
+            "Dewas toll",
+            "देवास",
+            "देवास टोल"
+          ],
+          "minutesFromDispatch": 40
+        },
+        {
+          "name": "Sonkatch",
+          "nameHi": "सोनकच्छ",
+          "aliases": [
+            "Sonkatch",
+            "Sonkach",
+            "Sonkachh",
+            "सोनकच्छ",
+            "सोनकच"
+          ],
+          "minutesFromDispatch": 75
+        },
+        {
+          "name": "Ashta",
+          "nameHi": "आष्टा",
+          "aliases": [
+            "Ashta",
+            "Aashta",
+            "आष्टा"
+          ],
+          "minutesFromDispatch": 120
+        },
+        {
+          "name": "Bhopal bypass",
+          "nameHi": "भोपाल बायपास",
+          "aliases": [
+            "Bhopal bypass",
+            "bypass",
+            "भोपाल बायपास",
+            "बायपास"
+          ],
+          "minutesFromDispatch": 170
+        }
       ],
       "totalMinutes": 195
     },
@@ -239,10 +509,50 @@
       "id": "route_2",
       "name": "Plant (Indore) to Bhopal, Hoshangabad Road — sample",
       "tollPoints": [
-        { "name": "Dewas", "nameHi": "देवास", "aliases": ["Dewas", "Dewas toll", "देवास", "देवास टोल"], "minutesFromDispatch": 40 },
-        { "name": "Sonkatch", "nameHi": "सोनकच्छ", "aliases": ["Sonkatch", "Sonkach", "Sonkachh", "सोनकच्छ", "सोनकच"], "minutesFromDispatch": 75 },
-        { "name": "Ashta", "nameHi": "आष्टा", "aliases": ["Ashta", "Aashta", "आष्टा"], "minutesFromDispatch": 120 },
-        { "name": "Bhopal bypass", "nameHi": "भोपाल बायपास", "aliases": ["Bhopal bypass", "bypass", "भोपाल बायपास", "बायपास"], "minutesFromDispatch": 175 }
+        {
+          "name": "Dewas",
+          "nameHi": "देवास",
+          "aliases": [
+            "Dewas",
+            "Dewas toll",
+            "देवास",
+            "देवास टोल"
+          ],
+          "minutesFromDispatch": 40
+        },
+        {
+          "name": "Sonkatch",
+          "nameHi": "सोनकच्छ",
+          "aliases": [
+            "Sonkatch",
+            "Sonkach",
+            "Sonkachh",
+            "सोनकच्छ",
+            "सोनकच"
+          ],
+          "minutesFromDispatch": 75
+        },
+        {
+          "name": "Ashta",
+          "nameHi": "आष्टा",
+          "aliases": [
+            "Ashta",
+            "Aashta",
+            "आष्टा"
+          ],
+          "minutesFromDispatch": 120
+        },
+        {
+          "name": "Bhopal bypass",
+          "nameHi": "भोपाल बायपास",
+          "aliases": [
+            "Bhopal bypass",
+            "bypass",
+            "भोपाल बायपास",
+            "बायपास"
+          ],
+          "minutesFromDispatch": 175
+        }
       ],
       "totalMinutes": 210
     },
@@ -250,9 +560,38 @@
       "id": "route_3",
       "name": "Plant (Indore) to Indore, Vijay Nagar — sample",
       "tollPoints": [
-        { "name": "Kampel", "nameHi": "कम्पेल", "aliases": ["Kampel", "Kampail", "कम्पेल"], "minutesFromDispatch": 10 },
-        { "name": "Rau", "nameHi": "राऊ", "aliases": ["Rau", "Rao", "राऊ", "राउ"], "minutesFromDispatch": 25 },
-        { "name": "Bhanwarkuan", "nameHi": "भंवरकुआं", "aliases": ["Bhanwarkuan", "Bhawarkuan", "भंवरकुआं", "भंवरकुआ"], "minutesFromDispatch": 40 }
+        {
+          "name": "Kampel",
+          "nameHi": "कम्पेल",
+          "aliases": [
+            "Kampel",
+            "Kampail",
+            "कम्पेल"
+          ],
+          "minutesFromDispatch": 10
+        },
+        {
+          "name": "Rau",
+          "nameHi": "राऊ",
+          "aliases": [
+            "Rau",
+            "Rao",
+            "राऊ",
+            "राउ"
+          ],
+          "minutesFromDispatch": 25
+        },
+        {
+          "name": "Bhanwarkuan",
+          "nameHi": "भंवरकुआं",
+          "aliases": [
+            "Bhanwarkuan",
+            "Bhawarkuan",
+            "भंवरकुआं",
+            "भंवरकुआ"
+          ],
+          "minutesFromDispatch": 40
+        }
       ],
       "totalMinutes": 55
     },
@@ -260,10 +599,50 @@
       "id": "route_4",
       "name": "Plant (Indore) to Bhopal, Bhauri — sample",
       "tollPoints": [
-        { "name": "Dewas", "nameHi": "देवास", "aliases": ["Dewas", "Dewas toll", "देवास", "देवास टोल"], "minutesFromDispatch": 40 },
-        { "name": "Sonkatch", "nameHi": "सोनकच्छ", "aliases": ["Sonkatch", "Sonkach", "Sonkachh", "सोनकच्छ", "सोनकच"], "minutesFromDispatch": 75 },
-        { "name": "Ashta", "nameHi": "आष्टा", "aliases": ["Ashta", "Aashta", "आष्टा"], "minutesFromDispatch": 120 },
-        { "name": "Bhopal bypass", "nameHi": "भोपाल बायपास", "aliases": ["Bhopal bypass", "bypass", "भोपाल बायपास", "बायपास"], "minutesFromDispatch": 165 }
+        {
+          "name": "Dewas",
+          "nameHi": "देवास",
+          "aliases": [
+            "Dewas",
+            "Dewas toll",
+            "देवास",
+            "देवास टोल"
+          ],
+          "minutesFromDispatch": 40
+        },
+        {
+          "name": "Sonkatch",
+          "nameHi": "सोनकच्छ",
+          "aliases": [
+            "Sonkatch",
+            "Sonkach",
+            "Sonkachh",
+            "सोनकच्छ",
+            "सोनकच"
+          ],
+          "minutesFromDispatch": 75
+        },
+        {
+          "name": "Ashta",
+          "nameHi": "आष्टा",
+          "aliases": [
+            "Ashta",
+            "Aashta",
+            "आष्टा"
+          ],
+          "minutesFromDispatch": 120
+        },
+        {
+          "name": "Bhopal bypass",
+          "nameHi": "भोपाल बायपास",
+          "aliases": [
+            "Bhopal bypass",
+            "bypass",
+            "भोपाल बायपास",
+            "बायपास"
+          ],
+          "minutesFromDispatch": 165
+        }
       ],
       "totalMinutes": 185
     },
@@ -271,9 +650,39 @@
       "id": "route_5",
       "name": "Plant (Indore) to Sehore — sample",
       "tollPoints": [
-        { "name": "Dewas", "nameHi": "देवास", "aliases": ["Dewas", "Dewas toll", "देवास", "देवास टोल"], "minutesFromDispatch": 40 },
-        { "name": "Sonkatch", "nameHi": "सोनकच्छ", "aliases": ["Sonkatch", "Sonkach", "Sonkachh", "सोनकच्छ", "सोनकच"], "minutesFromDispatch": 75 },
-        { "name": "Ashta", "nameHi": "आष्टा", "aliases": ["Ashta", "Aashta", "आष्टा"], "minutesFromDispatch": 120 }
+        {
+          "name": "Dewas",
+          "nameHi": "देवास",
+          "aliases": [
+            "Dewas",
+            "Dewas toll",
+            "देवास",
+            "देवास टोल"
+          ],
+          "minutesFromDispatch": 40
+        },
+        {
+          "name": "Sonkatch",
+          "nameHi": "सोनकच्छ",
+          "aliases": [
+            "Sonkatch",
+            "Sonkach",
+            "Sonkachh",
+            "सोनकच्छ",
+            "सोनकच"
+          ],
+          "minutesFromDispatch": 75
+        },
+        {
+          "name": "Ashta",
+          "nameHi": "आष्टा",
+          "aliases": [
+            "Ashta",
+            "Aashta",
+            "आष्टा"
+          ],
+          "minutesFromDispatch": 120
+        }
       ],
       "totalMinutes": 150
     },
@@ -281,9 +690,36 @@
       "id": "route_6",
       "name": "Plant (Indore) to Dewas — sample",
       "tollPoints": [
-        { "name": "Mangliya", "nameHi": "मांगलिया", "aliases": ["Mangliya", "Manglia", "मांगलिया"], "minutesFromDispatch": 20 },
-        { "name": "Shipra", "nameHi": "शिप्रा", "aliases": ["Shipra", "Kshipra", "शिप्रा", "क्षिप्रा"], "minutesFromDispatch": 35 },
-        { "name": "Dewas bypass", "nameHi": "देवास बायपास", "aliases": ["Dewas bypass", "देवास बायपास"], "minutesFromDispatch": 50 }
+        {
+          "name": "Mangliya",
+          "nameHi": "मांगलिया",
+          "aliases": [
+            "Mangliya",
+            "Manglia",
+            "मांगलिया"
+          ],
+          "minutesFromDispatch": 20
+        },
+        {
+          "name": "Shipra",
+          "nameHi": "शिप्रा",
+          "aliases": [
+            "Shipra",
+            "Kshipra",
+            "शिप्रा",
+            "क्षिप्रा"
+          ],
+          "minutesFromDispatch": 35
+        },
+        {
+          "name": "Dewas bypass",
+          "nameHi": "देवास बायपास",
+          "aliases": [
+            "Dewas bypass",
+            "देवास बायपास"
+          ],
+          "minutesFromDispatch": 50
+        }
       ],
       "totalMinutes": 65
     },
@@ -291,9 +727,37 @@
       "id": "route_7",
       "name": "Plant (Indore) to Nagpur, Hingna — sample",
       "tollPoints": [
-        { "name": "Betul", "nameHi": "बैतूल", "aliases": ["Betul", "Baitul", "बैतूल"], "minutesFromDispatch": 240 },
-        { "name": "Multai", "nameHi": "मुलताई", "aliases": ["Multai", "Multaai", "मुलताई"], "minutesFromDispatch": 300 },
-        { "name": "Pandhurna", "nameHi": "पांढुर्णा", "aliases": ["Pandhurna", "Pandhurana", "पांढुर्णा", "पांढुरना"], "minutesFromDispatch": 360 }
+        {
+          "name": "Betul",
+          "nameHi": "बैतूल",
+          "aliases": [
+            "Betul",
+            "Baitul",
+            "बैतूल"
+          ],
+          "minutesFromDispatch": 240
+        },
+        {
+          "name": "Multai",
+          "nameHi": "मुलताई",
+          "aliases": [
+            "Multai",
+            "Multaai",
+            "मुलताई"
+          ],
+          "minutesFromDispatch": 300
+        },
+        {
+          "name": "Pandhurna",
+          "nameHi": "पांढुर्णा",
+          "aliases": [
+            "Pandhurna",
+            "Pandhurana",
+            "पांढुर्णा",
+            "पांढुरना"
+          ],
+          "minutesFromDispatch": 360
+        }
       ],
       "totalMinutes": 420
     }

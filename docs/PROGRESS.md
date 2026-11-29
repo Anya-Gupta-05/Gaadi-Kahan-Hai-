@@ -128,3 +128,59 @@ After a phase: `npm run lint` → `npm test` → `npm run build` → update this
 - **Next step:** Phases 3+4 — all screens wired to the APIs, Wispr Flow command box, browser speech fallback,
   TTS voice notes.
 
+## Phases 3+4 — Screens, Wispr Flow command box, browser speech, TTS (sections 9, 10, 14, 16)
+
+- **Status:** done
+- **Date:** 2026-11-30 01:05 IST
+- **Built:**
+  - **Handover fixes:** Devanagari receiver-rep names (`repNameHi`, `defaultRepNameHi`) used in Hindi messages;
+    `GET/POST /api/customers`, `GET/POST /api/sites` (zod, aliases in both scripts); `GET /api/dictionary-words`
+    (text/plain, 66 words for the seed).
+  - **Client plumbing (`lib/client/`):** `StateProvider` / `usePollingState` (poll 2.5 s, tick 5 s, merge by id,
+    pause when hidden, full reload on errors), `api.ts`, `format.ts` (Intl en-IN, Asia/Kolkata), `hooks.ts`
+    (`useNow`, `useIsClient`, `useQueryParam`), `tts.ts` (hi-IN voice, async voices, cancel before speak),
+    `useSpeechRecognition.ts` (hi-IN, interim text, no auto-submit, error and low-confidence messages).
+  - **Layout:** top nav (Console · Track · Bills · Simulator · Customers), status bar (Voice / Parser / Voice output)
+    and Reset demo with an inline confirm. Body text 18 px (`html { font-size: 112.5% }`), buttons ≥ 44 px,
+    Noto Sans Devanagari for Hindi.
+  - **Owner Console `/`:** command box (autofocus, Enter = send, Shift+Enter = new line, IME-safe, never auto-submits,
+    cleared on success), mic button, example chips (demo steps 1–4, fill only), Wispr Flow help panel (4 steps,
+    "select Hinglish"), Copy words for Wispr Flow Dictionary (clipboard, or a selectable textarea fallback,
+    "Copied N words"), clarification view (Hindi question large, option buttons), confirmation card (fields,
+    amber corrections, messages with checkboxes → skipMessages, Confirm / Edit / Cancel; Confirm disabled in
+    flight), notices for status answers (spoken), blocked commands and noise ("आवाज़ साफ़ नहीं आई" + what was
+    heard), alerts list with trip links. Simulator on the right at ≥ 1280 px.
+  - **Track `/track`:** six columns (stacked on mobile), truck cards (driver, customer → site, last location, ETA,
+    time in stage), timeline panel with events + messages (opens from a card or `?trip=`).
+  - **Bills `/bills`:** Approving as Accountant | Owner; draft cards ("DRAFT", tax lines, en-IN money) with Approve,
+    Edit (server recalculates), Reject (note); approved bills with invoice number, who/when and a PDF link.
+  - **Simulator `/simulator`:** chats grouped by role with unread badges; WhatsApp-style bubbles (business on the
+    left, contact on the right); voice-note play buttons; document cards; reply box with mic; hidden, marked area
+    for the Phase 6 trip controls.
+  - **Customers `/customers`:** customers with sites, reps (Roman + Hindi) and phones; add-customer and add-site forms.
+- **Tests:** 287 total (3 new in `customers.test.ts`: add customer + site recognised by the parser, validation,
+  dictionary words). Lint, build pass. Also checked by driving the real UI in headless Chrome (puppeteer-core,
+  outside the repo): 31 click-through checks passed with no page errors, including Enter/Shift+Enter, chips not
+  submitting, card → "haan bhej do", clarification buttons, blocked and noise messages keeping the text, amber
+  correction, Edit restoring the text, unticked message skipped, unread badge, voice-note button, simulator reply,
+  bill approve button, timeline, and mobile (390 px: no horizontal scroll, Send ≥ 44 px). In Docker with no `.env`,
+  all five pages returned 200 with their headings and showed the demo results after steps 1–4 via the API.
+- **Check by hand in Chrome** (things a script cannot judge):
+  1. Mic: click 🎤, allow the microphone, say "Sharma ji ka order Kolar site sattar mm tees ton" — words appear live,
+     nothing is sent until Enter. Deny the mic once to see the permission message.
+  2. Wispr Flow: dictate into the command box in Hinglish and in Hindi; text arrives, Enter sends.
+  3. Voice output: after "MP 20 3333 pe load karo, Ramesh chalayega" the question is spoken in a Hindi voice; in the
+     simulator, ▶ on a driver voice note speaks it; nothing plays by itself.
+  4. Copy words for Wispr Flow Dictionary → paste somewhere: one name per line.
+  5. Full demo at ≥ 1280 px: Console + Simulator side by side, steps 1–4, then /track and /bills.
+  6. Reset demo → Yes, reset: everything clears on all screens within a few seconds.
+  7. Phone width (or a real phone on the same network): readable text, big buttons, columns stacked on /track.
+- **Known issues:**
+  - `/api/bills/{id}/pdf` is still missing (Phase 5): the PDF links and the bill DOCUMENT card 404 until then.
+  - Trip controls (next toll, arrive, auto-run), tick logic and driver location replies are Phase 6.
+  - Firefox and Safari have no speech recognition: the mic is hidden there (Wispr Flow / typing still work).
+  - Unread badges reset on page reload. Weighbridge operator names are Roman only in Hindi messages.
+  - The mobile nav scrolls sideways to reach "Customers" on very narrow screens.
+- **Next step:** Phases 5+6 — bill PDF, print view, e-way bill panel, tracking simulation, tick, missed
+  checkpoints, weighbridge three-way flow, delivery.
+

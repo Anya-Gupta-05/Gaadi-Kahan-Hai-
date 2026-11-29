@@ -41,7 +41,7 @@ describe("demo script steps 1–4", () => {
     const trip = r1.trips[0];
     expect(r1.stage).toBe("ORDERED");
     expect(recipients(r1.messages)).toEqual([["RECEIVER_REP", "site_1", "TEXT"]]);
-    expect(r1.messages[0].text).toContain("नमस्ते Anil Tiwari जी");
+    expect(r1.messages[0].text).toContain("नमस्ते अनिल तिवारी जी"); // Devanagari rep name
     expect(r1.events.map((e) => [e.type, e.fromStage, e.toStage])).toEqual([["TRIP_CREATED", null, "ORDERED"]]);
 
     // 2. Load: ambiguous driver → clarification → "Yadav wala" → card → confirm.
@@ -85,7 +85,7 @@ describe("demo script steps 1–4", () => {
       ["DRIVER", "drv_1", "VOICE_NOTE"],
       ["RECEIVER_REP", "site_1", "TEXT"],
     ]);
-    expect(r4.messages[0].text).toContain("Anil Tiwari जी मिलेंगे, नंबर +91 90000 00012");
+    expect(r4.messages[0].text).toContain("अनिल तिवारी जी मिलेंगे, नंबर +91 90000 00012");
     expect(r4.messages[1].text).toContain("ड्राइवर रमेश यादव (+91 90000 00051)");
     const dispatched = requireTrip(db, trip.id);
     expect(dispatched.eta).not.toBeNull();
@@ -386,7 +386,7 @@ describe("simulator replies", () => {
     expect(r.result.kind).toBe("INFO");
     expect(requireTrip(db, early.id).stage).toBe("DELIVERED");
     expect(messagesSince(db).filter((m) => m.contactRole === "OWNER").at(-1)?.text).toBe(
-      "शर्मा जी — कोलार रोड: MP 20 GA 3333 का माल पहुँच गया। Anil Tiwari जी ने पुष्टि की।",
+      "शर्मा जी — कोलार रोड: MP 20 GA 3333 का माल पहुँच गया। अनिल तिवारी जी ने पुष्टि की।",
     );
   });
 
@@ -395,6 +395,7 @@ describe("simulator replies", () => {
     const now = clock();
     const c = card(say("Sharma ji ka order Hoshangabad road 10 mm 12 ton", now));
     expect(c.messages[0]).toMatchObject({ contactRole: "RECEIVER_REP", contactId: "site_2", contactName: "Vinod Sharma", contactPhone: "+91 90000 00011" });
+    expect(c.messages[0].text).toMatch(/^नमस्ते विनोद शर्मा जी/); // customer's default rep, Devanagari
   });
 
   it("driver and customer replies are stored only", () => {

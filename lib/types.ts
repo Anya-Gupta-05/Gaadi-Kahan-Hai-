@@ -224,6 +224,8 @@ export const CustomerSchema = z.object({
   gstin: GstinSchema.nullable(),
   mainPhone: PhoneSchema,
   defaultRepName: z.string().min(1),
+  /** Devanagari form for Hindi messages ("विनोद शर्मा"); falls back to defaultRepName. */
+  defaultRepNameHi: z.string().min(1).nullable(),
   defaultRepPhone: PhoneSchema,
 });
 export type Customer = z.infer<typeof CustomerSchema>;
@@ -239,6 +241,8 @@ export const SiteSchema = z.object({
   stateCode: StateCodeSchema,
   /** null → use the customer's defaultRepName/defaultRepPhone. */
   repName: z.string().min(1).nullable(),
+  /** Devanagari form for Hindi messages ("अनिल तिवारी"); falls back to repName. */
+  repNameHi: z.string().min(1).nullable(),
   repPhone: PhoneSchema.nullable(),
   weighbridgeId: WeighbridgeIdSchema.nullable(),
   routeId: RouteIdSchema.nullable(),
@@ -916,6 +920,7 @@ export const NewCustomerBodySchema = z.object({
   gstin: GstinSchema.nullable().default(null),
   mainPhone: PhoneSchema,
   defaultRepName: z.string().min(1).max(100),
+  defaultRepNameHi: z.string().min(1).max(100).nullable().default(null),
   defaultRepPhone: PhoneSchema,
 });
 export type NewCustomerBody = z.infer<typeof NewCustomerBodySchema>;
@@ -929,6 +934,7 @@ export const NewSiteBodySchema = z.object({
   pin: PinSchema,
   stateCode: StateCodeSchema.default("23"),
   repName: z.string().min(1).max(100).nullable().default(null),
+  repNameHi: z.string().min(1).max(100).nullable().default(null),
   repPhone: PhoneSchema.nullable().default(null),
   weighbridgeId: WeighbridgeIdSchema.nullable().default(null),
   routeId: RouteIdSchema.nullable().default(null),

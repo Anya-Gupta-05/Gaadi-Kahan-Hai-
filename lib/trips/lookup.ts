@@ -17,7 +17,8 @@ import {
   type Weighbridge,
 } from "../types";
 
-export type Recipient = { contactRole: ContactRole; contactId: string; name: string; phone: string | null };
+/** `nameHi` is the Devanagari name for Hindi messages (falls back to the Roman name). */
+export type Recipient = { contactRole: ContactRole; contactId: string; name: string; nameHi: string; phone: string | null };
 
 export type Lookup = ReturnType<typeof makeLookup>;
 
@@ -55,25 +56,27 @@ export function makeLookup(catalog: Catalog) {
     /** Receiver rep of a site (chat id = site id); falls back to the customer's default rep. */
     receiverRep(site: Site): Recipient {
       const customer = need(customers, "Customer", site.customerId);
+      const own = site.repName !== null;
       return {
         contactRole: "RECEIVER_REP",
         contactId: site.id,
-        name: site.repName ?? customer.defaultRepName,
+        name: own ? site.repName! : customer.defaultRepName,
+        nameHi: own ? (site.repNameHi ?? site.repName!) : (customer.defaultRepNameHi ?? customer.defaultRepName),
         phone: site.repPhone ?? customer.defaultRepPhone,
       };
     },
     /** Customer main number: receives ONLY the approved bill. */
     customerMain(customer: Customer): Recipient {
-      return { contactRole: "CUSTOMER_MAIN", contactId: customer.id, name: customer.name, phone: customer.mainPhone };
+      return { contactRole: "CUSTOMER_MAIN", contactId: customer.id, name: customer.name, nameHi: customer.nameHi, phone: customer.mainPhone };
     },
     driverContact(driver: Driver): Recipient {
-      return { contactRole: "DRIVER", contactId: driver.id, name: driver.name, phone: driver.phone };
+      return { contactRole: "DRIVER", contactId: driver.id, name: driver.name, nameHi: driver.nameHi, phone: driver.phone };
     },
     weighbridgeContact(wb: Weighbridge): Recipient {
-      return { contactRole: "WEIGHBRIDGE", contactId: wb.id, name: wb.operatorName, phone: wb.operatorPhone };
+      return { contactRole: "WEIGHBRIDGE", contactId: wb.id, name: wb.operatorName, nameHi: wb.operatorName, phone: wb.operatorPhone };
     },
     owner(): Recipient {
-      return { contactRole: "OWNER", contactId: OWNER_CONTACT_ID, name: "Owner", phone: null };
+      return { contactRole: "OWNER", contactId: OWNER_CONTACT_ID, name: "Owner", nameHi: "सेठ जी", phone: null };
     },
     /** "Sharma Constructions — Kolar Road" / "शर्मा जी — कोलार रोड". */
     tripLabel(t: Pick<Trip, "customerId" | "siteId">): { en: string; hi: string } {

@@ -202,7 +202,7 @@ export function arriveAtWeighbridge(tx: Tx, tripId: string, actor: Actor = "SYST
   const driver = tx.look.driver(trip.driverId);
   const rep = tx.look.receiverRep(site);
   if (wb) txSend(tx, { tripId, to: tx.look.weighbridgeContact(wb), msg: T.arrivalToOperator({ operatorName: wb.operatorName, truck }), key: "arrival.weighbridge", actor });
-  txSend(tx, { tripId, to: rep, msg: T.arrivalToRep({ repName: rep.name, truck }), key: "arrival.receiver", actor });
+  txSend(tx, { tripId, to: rep, msg: T.arrivalToRep({ repName: rep.nameHi, truck }), key: "arrival.receiver", actor });
   txSend(tx, { tripId, to: tx.look.driverContact(driver), msg: T.arrivalToDriver({ driverHi: driver.nameHi }), key: "arrival.driver", actor });
   return trip;
 }
@@ -226,7 +226,7 @@ export function recordWeight(tx: Tx, tripId: string, weightTons: number, actor: 
   const rep = tx.look.receiverRep(site);
   const driver = tx.look.driver(trip.driverId);
   const truck = tx.look.truck(trip.truckId).display;
-  txSend(tx, { tripId, to: rep, msg: T.weightToRep({ repName: rep.name, truck, weightTons }), key: "weight.receiver", actor });
+  txSend(tx, { tripId, to: rep, msg: T.weightToRep({ repName: rep.nameHi, truck, weightTons }), key: "weight.receiver", actor });
   txSend(tx, { tripId, to: tx.look.driverContact(driver), msg: T.weightToDriver({ driverHi: driver.nameHi, weightTons }), key: "weight.driver", actor });
   const mismatch = Math.abs(weightTons - billed) / billed > 0.01;
   if (mismatch) {
@@ -243,7 +243,7 @@ export function confirmDelivery(tx: Tx, tripId: string, actor: Actor = "RECEIVER
   txEvent(tx, { tripId, type: "DELIVERY_CONFIRMED", actor, payload: {} });
   const rep = tx.look.receiverRep(tx.look.site(trip.siteId));
   const truck = tx.look.findTruck(trip.truckId)?.display ?? "गाड़ी";
-  txSend(tx, { tripId, to: tx.look.owner(), msg: T.alertDeliveryConfirmed({ truck, tripHi: tx.look.tripLabel(trip).hi, repName: rep.name }), key: "alert.delivered", actor: "SYSTEM" });
+  txSend(tx, { tripId, to: tx.look.owner(), msg: T.alertDeliveryConfirmed({ truck, tripHi: tx.look.tripLabel(trip).hi, repName: rep.nameHi }), key: "alert.delivered", actor: "SYSTEM" });
   return trip;
 }
 

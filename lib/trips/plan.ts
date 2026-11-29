@@ -31,7 +31,7 @@ function orderInfo(look: Lookup, p: OrderParts) {
 export function planOrder(look: Lookup, p: OrderParts & { expectedAt: string | null }, now: string): Planned[] {
   const { site, info } = orderInfo(look, p);
   const rep = look.receiverRep(site);
-  return [{ key: KEYS.orderReceiver, to: rep, msg: T.orderConfirmationToRep({ ...info, repName: rep.name, expectedAt: p.expectedAt, now }) }];
+  return [{ key: KEYS.orderReceiver, to: rep, msg: T.orderConfirmationToRep({ ...info, repName: rep.nameHi, expectedAt: p.expectedAt, now }) }];
 }
 
 /** LOADING: voice note to the driver. */
@@ -57,12 +57,12 @@ export function planDispatch(
     {
       key: KEYS.dispatchDriver,
       to: look.driverContact(driver),
-      msg: T.dispatchToDriver({ driverHi: driver.nameHi, customerHi: customer.nameHi, siteHi: site.nameHi, address: `${site.address} ${site.pin}`, repName: rep.name, repPhone: rep.phone ?? "" }),
+      msg: T.dispatchToDriver({ driverHi: driver.nameHi, customerHi: customer.nameHi, siteHi: site.nameHi, address: `${site.address} ${site.pin}`, repName: rep.nameHi, repPhone: rep.phone ?? "" }),
     },
     {
       key: KEYS.dispatchReceiver,
       to: rep,
-      msg: T.dispatchToRep({ repName: rep.name, truck: truck.display, driverHi: driver.nameHi, driverPhone: driver.phone, eta: p.eta, now }),
+      msg: T.dispatchToRep({ repName: rep.nameHi, truck: truck.display, driverHi: driver.nameHi, driverPhone: driver.phone, eta: p.eta, now }),
     },
   ];
 }

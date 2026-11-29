@@ -60,6 +60,7 @@ export const fromCustomerRow = (r: Row): Customer => ({
   gstin: strOrNull(r.gstin),
   mainPhone: str(r.main_phone),
   defaultRepName: str(r.default_rep_name),
+  defaultRepNameHi: strOrNull(r.default_rep_name_hi),
   defaultRepPhone: str(r.default_rep_phone),
 });
 
@@ -71,6 +72,7 @@ export const toCustomerRow = (c: Customer) => ({
   gstin: c.gstin,
   main_phone: c.mainPhone,
   default_rep_name: c.defaultRepName,
+  default_rep_name_hi: c.defaultRepNameHi,
   default_rep_phone: c.defaultRepPhone,
 });
 
@@ -86,6 +88,7 @@ export const fromSiteRow = (r: Row): Site => ({
   pin: str(r.pin),
   stateCode: str(r.state_code),
   repName: strOrNull(r.rep_name),
+  repNameHi: strOrNull(r.rep_name_hi),
   repPhone: strOrNull(r.rep_phone),
   weighbridgeId: strOrNull(r.weighbridge_id),
   routeId: strOrNull(r.route_id),
@@ -101,6 +104,7 @@ export const toSiteRow = (s: Site) => ({
   pin: s.pin,
   state_code: s.stateCode,
   rep_name: s.repName,
+  rep_name_hi: s.repNameHi,
   rep_phone: s.repPhone,
   weighbridge_id: s.weighbridgeId,
   route_id: s.routeId,

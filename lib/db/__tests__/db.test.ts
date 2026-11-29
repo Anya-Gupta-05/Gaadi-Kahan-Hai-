@@ -19,6 +19,7 @@ import {
 } from "../../types";
 import { getCatalog, getTableCounts, openDatabase, resetDatabase, type Db } from "../index";
 import { fromPendingCommandRow, insertSql, toPendingCommandRow } from "../rows";
+import { SCHEMA_VERSION } from "../schema";
 import { checkReferences, insertSeed, loadSeedFiles, seedIfEmpty } from "../seed";
 
 const DEVANAGARI = /[ऀ-ॿ]/;
@@ -43,6 +44,8 @@ describe("seed files", () => {
       expect(item.aliases.some((a) => DEVANAGARI.test(a)), `${item.id} Devanagari alias`).toBe(true);
       expect(DEVANAGARI.test(item.nameHi), `${item.id} nameHi in Devanagari`).toBe(true);
     }
+    for (const c of seed.customers) expect(DEVANAGARI.test(c.defaultRepNameHi ?? ""), `${c.id} defaultRepNameHi`).toBe(true);
+    for (const s of seed.sites) if (s.repName) expect(DEVANAGARI.test(s.repNameHi ?? ""), `${s.id} repNameHi`).toBe(true);
   });
 
   it("contain the deliberate ambiguities from CLAUDE.md section 7", () => {
@@ -159,7 +162,7 @@ describe("database", () => {
     v1.pragma("user_version = 1");
     v1.close();
     db = openDatabase(file);
-    expect(db.pragma("user_version", { simple: true })).toBe(2);
+    expect(db.pragma("user_version", { simple: true })).toBe(SCHEMA_VERSION);
     expect(getTableCounts(db)).toMatchObject({ customers: 3, sites: 7 });
     const cols = (db.prepare("PRAGMA table_info(pending_commands)").all() as { name: string }[]).map((c) => c.name);
     expect(cols).toEqual(expect.arrayContaining(["card", "result", "source"]));

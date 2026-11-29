@@ -7,9 +7,10 @@
 /**
  * Bump when the schema changes. A database with an older version is dropped and reseeded on
  * open (it only ever holds demo data). Stored in SQLite's PRAGMA user_version.
- * 1 = Phase 0, 2 = Phase 1/2 (nullable invoice_number, pending_commands.card/result).
+ * 1 = Phase 0, 2 = Phase 1/2 (nullable invoice_number, pending_commands.card/result),
+ * 3 = Phase 3 (Devanagari rep names).
  */
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 export const TABLES_IN_DELETE_ORDER = [
   "events",
@@ -47,6 +48,7 @@ CREATE TABLE IF NOT EXISTS customers (
   gstin             TEXT,
   main_phone        TEXT NOT NULL,
   default_rep_name  TEXT NOT NULL,
+  default_rep_name_hi TEXT,       -- Devanagari, for Hindi messages; falls back to default_rep_name
   default_rep_phone TEXT NOT NULL
 );
 
@@ -75,6 +77,7 @@ CREATE TABLE IF NOT EXISTS sites (
   pin            TEXT NOT NULL,
   state_code     TEXT NOT NULL,
   rep_name       TEXT,
+  rep_name_hi    TEXT,           -- Devanagari; falls back to rep_name
   rep_phone      TEXT,
   weighbridge_id TEXT REFERENCES weighbridges(id),
   route_id       TEXT REFERENCES routes(id)
