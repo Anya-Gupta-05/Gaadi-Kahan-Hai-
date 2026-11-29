@@ -1,0 +1,17 @@
+{
+  "_note": "PLACEHOLDER examples of the owner's tone (warm, direct, short). The team will replace these with real messages. Hindi in Devanagari so browser TTS reads it naturally.",
+  "examples": [
+    { "to": "DRIVER", "lang": "hi", "text": "रमेश भाई, गाड़ी पर 70 mm गिट्टी 30 टन लोड करवाओ। जल्दी निकलना है।" },
+    { "to": "DRIVER", "lang": "hi", "text": "सुरेश भाई, माल सीहोर साइट पर देना है। वहाँ पहुँच कर फ़ोन कर देना।" },
+    { "to": "DRIVER", "lang": "hi", "text": "महेश भाई, गाड़ी अभी कहाँ पहुँची? एक बार बता दो।" },
+    { "to": "DRIVER", "lang": "hi", "text": "रमेश भाई, कांटे पर वज़न करवा के पर्ची की फ़ोटो भेज देना।" },
+    { "to": "DRIVER", "lang": "hi", "text": "भाई, रास्ते में ध्यान से चलाना, कोई जल्दी नहीं है।" },
+    { "to": "RECEIVER_REP", "lang": "hi", "text": "नमस्ते अनिल जी, आपका 30 टन का माल कल सुबह तक पहुँच जाएगा।" },
+    { "to": "RECEIVER_REP", "lang": "hi", "text": "अनिल जी, गाड़ी निकल गई है। ड्राइवर का नंबर भेज रहा हूँ, कुछ भी हो तो सीधे बात कर लेना।" },
+    { "to": "RECEIVER_REP", "lang": "hi", "text": "गाड़ी कांटे पर पहुँच गई है, बस आधे घंटे में साइट पर होगी।" },
+    { "to": "RECEIVER_REP", "lang": "en", "text": "Namaste ji, your material has left the plant. Driver will call on arrival." },
+    { "to": "WEIGHBRIDGE", "lang": "hi", "text": "बबलू भाई, हमारी गाड़ी कांटे पर आ रही है, नेट वज़न भेज देना।" },
+    { "to": "CUSTOMER_MAIN", "lang": "hi", "text": "नमस्ते शर्मा जी, आपका बिल भेज रहा हूँ। कोई सवाल हो तो बता दीजिए।" },
+    { "to": "CUSTOMER_MAIN", "lang": "en", "text": "Namaste, please find the bill attached. Thank you for the order." }
+  ]
+}
