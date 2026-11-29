@@ -44,3 +44,6 @@ next-env.d.ts
 # local database (seeded at startup)
 data/app.db
 data/app.db-*
+
+# vitest reports
+/.vitest/
