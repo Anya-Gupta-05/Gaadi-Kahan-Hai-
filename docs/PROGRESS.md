@@ -329,3 +329,20 @@ After a phase: `npm run lint` → `npm test` → `npm run build` → update this
 - **Built:** `CommandBox` has no mic button; under the box a green "To speak, use the Wispr Flow app" panel with the
   steps and wisprflow.ai (one short line in chat replies). Status menu: "Voice: Wispr Flow app". README updated.
 
+## Off-script sentences: never drop data, helpful replies
+
+- **Status:** done
+- **Date:** 2026-11-30 20:30 IST
+- **Why:** a probe of 39 off-script sentences showed nothing unsafe, but one silent data loss (two materials in one
+  order kept only the last) and many bare "couldn't catch that" replies.
+- **Built** (`lib/trips/guidance.ts`, wired in `commands.ts`):
+  - Two materials in one order sentence → card warning naming the one left out ("say it as its own order"); spoken
+    corrections are not counted as a second material.
+  - "Gupta Traders ka order …" (not a customer) → "isn't a customer yet — add it on the Customers screen" before
+    "which customer?".
+  - "help" / "madad" / "What can you do?" / "kaise use karein" → the five example commands, one per line.
+  - Not understood → the noise line (section 9.4) plus one example of the command it sounded like (questions → the status
+    example; "send … with …" → loading; "rate/bill" → bill; else order + status and "say help").
+  - Console notices show extra lines (hint, help list) under the heading.
+- **Tests:** 401 (+14 `lib/trips/__tests__/guidance.test.ts`).
+

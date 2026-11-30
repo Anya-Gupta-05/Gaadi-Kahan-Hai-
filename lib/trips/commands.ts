@@ -39,6 +39,7 @@ import type {
   TripStage,
 } from "../types";
 import { approveBill, assignTruck, createDraftBill, createOrder, dispatchTrip, recordDispatchBlocked } from "./actions";
+import { helpReply, hintFor, isHelpRequest, likelyCommand, otherMaterials, otherMaterialsWarning, unknownCustomerName, unknownCustomerNote } from "./guidance";
 import { makeLookup, type Lookup } from "./lookup";
 import { planBill, planDispatch, planLoading, planOrder, toPlannedMessage, type Planned } from "./plan";
 import {
@@ -115,13 +116,30 @@ function noAction(text: string, heard: string, pending: PendingCommand | null): 
   if (!pending && (signals.get("CONFIRM") || signals.get("CANCEL"))) {
     return { kind: "NO_ACTION", reason: "NOTHING_PENDING", messageHi: "अभी कोई कमांड बाकी नहीं है", messageEn: "Nothing is waiting for confirmation", messageHinglish: "Abhi koi command baaki nahi hai", heard };
   }
+  // "madad" / "help" / "what can you do": the example commands (nothing is done).
+  if (isHelpRequest(text, tokens)) {
+    const h = helpReply();
+    return { kind: "INFO", textHi: h.hi, textEn: h.en, textHinglish: h.hinglish, tripId: null, heard };
+  }
   const q = pending?.clarification;
+  if (q) {
+    return {
+      kind: "NO_ACTION",
+      reason: tokens.length < 2 ? "NOISE" : "NO_ENTITY",
+      messageHi: `${NOISE_HI}। ${q.questionHi}`,
+      messageEn: `${NOISE_EN}. ${q.questionEn}`,
+      messageHinglish: `${NOISE_HL}. ${q.questionHinglish ?? q.questionEn}`,
+      heard,
+    };
+  }
+  // Not understood: still the noise line first (section 9.4), then one example of what it sounded like.
+  const hint = hintFor(likelyCommand(text, signals));
   return {
     kind: "NO_ACTION",
     reason: tokens.length < 2 ? "NOISE" : "NO_ENTITY",
-    messageHi: q ? `${NOISE_HI}। ${q.questionHi}` : NOISE_HI,
-    messageEn: q ? `${NOISE_EN}. ${q.questionEn}` : NOISE_EN,
-    messageHinglish: q ? `${NOISE_HL}. ${q.questionHinglish ?? q.questionEn}` : NOISE_HL,
+    messageHi: `${NOISE_HI}।\n${hint.hi}`,
+    messageEn: `${NOISE_EN}.\n${hint.en}`,
+    messageHinglish: `${NOISE_HL}.\n${hint.hinglish}`,
     heard,
   };
 }
@@ -220,7 +238,11 @@ function proceed(db: Db, ctx: ParseContext, parsed: ParsedCommand, transcript: s
   const id = existing?.id ?? newId("pc");
   const createdAt = existing?.createdAt ?? ctx.now;
 
-  const clarification = buildClarification(p, ctx);
+  const asked = buildClarification(p, ctx);
+  // "Gupta Traders ka order …" with no such customer: say so before asking which customer.
+  const unknownName = asked?.field === "customerId" && asked.kind === "MISSING" ? unknownCustomerName(transcript) : null;
+  const note = unknownName ? unknownCustomerNote(unknownName) : null;
+  const clarification = asked && note ? { ...asked, questionHi: `${note.hi} ${asked.questionHi}`, questionEn: `${note.en} ${asked.questionEn}`, questionHinglish: `${note.hinglish} ${asked.questionHinglish ?? asked.questionEn}` } : asked;
   if (clarification) {
     const pending = storePending(db, "OWNER", { id, transcript, parsed: p, clarification, card: null, createdAt });
     return { kind: "CLARIFICATION", pending, clarification };
@@ -356,6 +378,9 @@ function buildCard(db: Db, p: ParsedCommand, ctx: ParseContext, pendingId: strin
       row("quantityTons", `${tons(qty)} ton`);
       if (f.expectedAt) whenRow("expectedAt", f.expectedAt);
       const order = { customerId: c.id, siteId: s.id, materialId: m.id, quantityTons: qty, expectedAt: f.expectedAt ?? null };
+      // "70 mm 30 ton aur 20 mm 10 ton": one order per material — name the other one, never drop it silently.
+      const others = otherMaterials(p.heard, ctx.catalog, ctx.now, m.id).map((o) => ({ ...look.material(o.materialId), tons: o.tons }));
+      if (others.length) warnings.push(otherMaterialsWarning(others, { name: m.name, nameHi: m.nameHi, tons: qty }));
       planned = planOrder(look, order, ctx.now);
       stageAfter = "ORDERED";
       title.hi = `नया ऑर्डर: ${c.nameHi} — ${s.nameHi}, ${m.nameHi} ${tons(qty)} टन`;

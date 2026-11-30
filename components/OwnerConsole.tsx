@@ -188,11 +188,22 @@ function NoticeView({ notice: n, onClose, onSpeak }: { notice: Notice; onClose: 
     noise: "border-truck bg-truck-tint",
   }[n.kind];
   const icon = n.kind === "done" ? "check" : n.kind === "info" ? "speaker" : "alert";
+  // First line is the heading; further lines (a hint, the help examples) are listed under it.
+  const [head, ...more] = pick(n.text.hi, n.text.en, n.text.hinglish).split("\n");
   return (
     <div role="status" aria-live="polite" className={`flex items-start gap-3 rounded-2xl border-2 p-4 ${style}`}>
       <Icon name={icon} className="mt-1 h-6 w-6 shrink-0" />
       <div className="min-w-0 flex-1">
-        <p className="font-display text-xl leading-snug font-bold">{pick(n.text.hi, n.text.en, n.text.hinglish)}</p>
+        <p className="font-display text-xl leading-snug font-bold">{head}</p>
+        {more.length > 0 && (
+          <ul className="mt-1.5 flex flex-col gap-1">
+            {more.map((line) => (
+              <li key={line} className="text-base leading-snug">
+                {line}
+              </li>
+            ))}
+          </ul>
+        )}
         {n.kind === "done" && <p className="text-muted">{t("notice.sent", { n: n.sent })}</p>}
         {"heard" in n && n.heard !== undefined && (
           <p className="mt-1 text-sm text-muted">
