@@ -7,6 +7,9 @@ tracks the truck to the weighbridge. Typing, registers and 100 phone calls a day
 
 Built for the Scaler × Wispr Flow hackathon "India Runs on Voice".
 
+**Live demo: https://gaadi-kahan-hai.onrender.com** (free hosting: if it has been idle, the first visit can take
+up to a minute to wake up. Everyone shares one demo — press **Reset demo** in the gear menu to start fresh.)
+
 **Works fully without any API keys.** No `.env` file, no keys, no speech API: Wispr Flow turns
 speech into text on the device, and an offline rule parser turns the text into actions.
 

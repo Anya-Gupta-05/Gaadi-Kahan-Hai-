@@ -1,0 +1,31 @@
+# Keeps the free Render deployment awake: Render's free plan sleeps a service after 15 minutes
+# without traffic (the next visit then waits ~30-60 s). This calls the health endpoint every
+# 10 minutes. GitHub runs scheduled jobs on a best-effort basis (they can start a few minutes
+# late), and pauses them after 60 days with no commits to the repository.
+name: Keep live site awake
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch: # "Run workflow" button on the Actions tab
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping /api/health
+        env:
+          URL: https://gaadi-kahan-hai.onrender.com/api/health
+        run: |
+          # A sleeping service can take up to a minute to answer: allow 90 s, try 3 times.
+          for attempt in 1 2 3; do
+            if curl --fail --silent --show-error --max-time 90 "$URL"; then
+              echo; echo "Awake (attempt $attempt)"; exit 0
+            fi
+            echo "No answer on attempt $attempt, retrying in 20 s"; sleep 20
+          done
+          echo "::error::$URL did not answer after 3 attempts"
+          exit 1

@@ -346,3 +346,13 @@ After a phase: `npm run lint` → `npm test` → `npm run build` → update this
   - Console notices show extra lines (hint, help list) under the heading.
 - **Tests:** 401 (+14 `lib/trips/__tests__/guidance.test.ts`).
 
+## Live link + keep-awake
+
+- **Status:** done
+- **Date:** 2026-11-30 21:00 IST
+- **Live:** https://gaadi-kahan-hai.onrender.com (Render free plan, Singapore, Docker from `main`; no disk, so each
+  restart starts from the fresh demo data). README links it.
+- **`.github/workflows/keep-awake.yml`:** GitHub Actions calls `/api/health` every 10 minutes (3 tries, 90 s each) so the
+  free service does not sleep; also runnable by hand from the Actions tab. Scheduled runs are best-effort and pause after
+  60 days without commits.
+
