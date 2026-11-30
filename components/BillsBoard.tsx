@@ -242,6 +242,8 @@ function DraftCard({
 }) {
   const { t, lang } = useLang();
   const [mode, setMode] = useState<"view" | "edit" | "reject">("view");
+  // GST rate of this bill's material (5% gitti, 18% steel/cement), read back from its amounts.
+  const gstPct = bill.taxableValue ? Math.round(((bill.cgst + bill.sgst + bill.igst) / bill.taxableValue) * 1000) / 10 : 5;
   const [qty, setQty] = useState(String(bill.quantityTons));
   const [rate, setRate] = useState(String(bill.ratePerTon));
   const [note, setNote] = useState("");
@@ -281,11 +283,11 @@ function DraftCard({
         {row(t("bills.rate"), `${formatRupees(bill.ratePerTon)} ${t("bills.perTon")}`)}
         {row(t("bills.taxable"), formatRupees(bill.taxableValue))}
         {bill.igst > 0 ? (
-          row("IGST 5%", formatRupees(bill.igst))
+          row(`IGST ${gstPct}%`, formatRupees(bill.igst))
         ) : (
           <>
-            {row("CGST 2.5%", formatRupees(bill.cgst))}
-            {row("SGST 2.5%", formatRupees(bill.sgst))}
+            {row(`CGST ${gstPct / 2}%`, formatRupees(bill.cgst))}
+            {row(`SGST ${gstPct / 2}%`, formatRupees(bill.sgst))}
           </>
         )}
         {row(t("bills.roundOff"), `${bill.roundOff >= 0 ? "+" : "−"}${formatRupees(Math.abs(bill.roundOff))}`)}

@@ -307,3 +307,15 @@ CLAUDE.md section 12.1 updated to match.
 - **One shared demo:** a hosted link has one database for every visitor (and one pending command for "the owner"), so
   two people speaking at the same moment can see each other's cards. Fine for judging one at a time; Reset demo restores it.
 
+## 2026-11-30 — Steel bars and cement added (team decision)
+
+- **The real pilot business sells steel and cement**, so the catalogue gains steel bars (sariya 8/10/12/16/20/25 mm,
+  HSN 7214) and cement (OPC 53, HSN 2523), both GST 18% (cement moved from 28% to 18% in September 2025 — confirm with the
+  accountant). Gitti stays (CLAUDE.md section 18 demo and its tests are unchanged).
+- **Sizes:** a size with a steel word ("12 mm sariya", "16 TMT", "सरिया 12 mm") is the steel bar; a size alone is gitti
+  where gitti has that size ("10 mm" = 10 mm gitti, as before), else the only material of that size ("12 mm" = sariya).
+  Steel is recognised by HSN 72xx, so no schema change. Bare "sariya" asks which size.
+- **Cement in bags:** "bori / bag / katta / बोरी" = 50 kg, so "200 bori" = 10 t; rates stay per ton.
+- **GST shown per material** on the confirmation card, Bills screen, PDF and print view (no more hard-coded 2.5%/5% or
+  "HSN 2517" footer).
+

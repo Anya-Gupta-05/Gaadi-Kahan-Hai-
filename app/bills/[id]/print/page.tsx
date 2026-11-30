@@ -126,7 +126,7 @@ export default async function PrintBillPage({ params }: { params: Promise<{ id: 
               <p className="w-52 border-t border-[#1f2933] pt-1">Authorised signatory</p>
             </div>
           </div>
-          <p className="text-center text-xs text-[#5b6770]">This is a computer-generated invoice. Goods: crushed stone aggregate (HSN 2517), GST 5%.</p>
+          <p className="text-center text-xs text-[#5b6770]">This is a computer-generated invoice. Goods: {d.material.name} (HSN {d.material.hsn}), GST {d.material.gstRate}%.</p>
         </div>
       </article>
     </div>

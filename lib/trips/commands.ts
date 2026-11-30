@@ -344,8 +344,8 @@ function buildCard(db: Db, p: ParsedCommand, ctx: ParseContext, pendingId: strin
   const title: LocalizedText = { en: "", hi: "", hinglish: "" };
   const heardFor = (field: string) => p.matches?.find((m) => m.field === field && !m.exact)?.heard;
   /** One card row; `alt` gives the value in Hindi and Hinglish when it reads differently. */
-  const row = (field: string, value: string, alt?: { hi: string; hinglish: string }) => {
-    const [label, labelHi, labelHinglish] = LABELS[field] ?? [field, field, field];
+  const row = (field: string, value: string, alt?: { hi: string; hinglish: string }, labels?: [string, string, string]) => {
+    const [label, labelHi, labelHinglish] = labels ?? LABELS[field] ?? [field, field, field];
     const h = heardFor(field);
     rows.push({
       field,
@@ -429,10 +429,13 @@ function buildCard(db: Db, p: ParsedCommand, ctx: ParseContext, pendingId: strin
       row("quantityTons", `${tons(qty)} ton`);
       row("ratePerTon", `${formatRupees(rate)} / ton`);
       row("taxableValue", formatRupees(a.taxableValue));
-      if (a.interState) row("igst", formatRupees(a.igst));
+      // Tax lines carry the material's rate: 5% for gitti, 18% for steel bars and cement.
+      const g = look.material(t.materialId).gstRate;
+      const tax = (name: string, pct: number): [string, string, string] => [`${name} ${pct}%`, `${name} ${pct}%`, `${name} ${pct}%`];
+      if (a.interState) row("igst", formatRupees(a.igst), undefined, tax("IGST", g));
       else {
-        row("cgst", formatRupees(a.cgst));
-        row("sgst", formatRupees(a.sgst));
+        row("cgst", formatRupees(a.cgst), undefined, tax("CGST", g / 2));
+        row("sgst", formatRupees(a.sgst), undefined, tax("SGST", g / 2));
       }
       row("roundOff", `${a.roundOff >= 0 ? "+" : "−"}${formatRupees(Math.abs(a.roundOff))}`);
       row("total", formatRupees(a.total, 0));

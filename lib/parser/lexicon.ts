@@ -51,6 +51,11 @@ export const QUINTAL_WORDS = keys(["quintal", "quintals", "kuntal", "kwintal", "
 export const KILO_WORDS = keys(["kilo", "kilos", "kg", "kgs", "kilogram", "kilograms", "किलो", "केजी"]);
 export const MM_WORDS = keys(["mm", "एमएम", "millimeter", "millimetre", "mili", "मिमी"]);
 export const GITTI_WORDS = keys(["gitti", "giti", "gitty", "गिट्टी", "गिटी"]);
+/** Steel bars: "12 mm sariya", "12 TMT", "सरिया". */
+export const STEEL_WORDS = keys(["sariya", "saria", "sariye", "sariyaa", "sarya", "sariyo", "सरिया", "सरिये", "सरियो", "tmt", "steel", "स्टील", "rod", "rods", "छड़", "छड"]);
+/** Cement bags of 50 kg: "200 bori cement" = 10 t. */
+export const BAG_WORDS = keys(["bori", "bora", "boriyan", "boriya", "bag", "bags", "katta", "katte", "बोरी", "बोरा", "बोरियां", "बोरियाँ", "कट्टा", "कट्टे", "बैग"]);
+export const BAG_TONS = 0.05;
 export const WALI_WORDS = keys(["wali", "wala", "wale", "waali", "waala", "vali", "vala", "वाली", "वाला", "वाले"]);
 export const KI_WORDS = keys(["ki", "ka", "की", "का"]);
 export const PER_WORDS = keys(["per", "prati", "प्रति", "पर"]);

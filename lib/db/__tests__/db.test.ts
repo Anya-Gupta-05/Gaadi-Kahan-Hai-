@@ -81,7 +81,7 @@ describe("database", () => {
   it("creates tables and seeds an empty database", () => {
     db = openDatabase(":memory:");
     const counts = getTableCounts(db);
-    expect(counts).toMatchObject({ customers: 3, sites: 7, drivers: 5, trucks: 5, materials: 5, weighbridges: 6, routes: 7, trips: 0 });
+    expect(counts).toMatchObject({ customers: 3, sites: 7, drivers: 5, trucks: 5, materials: 12, weighbridges: 6, routes: 7, trips: 0 });
   });
 
   it("seeding is idempotent", () => {

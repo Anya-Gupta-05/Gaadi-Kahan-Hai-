@@ -1,6 +1,7 @@
 # Gaadi Kahan Hai? — "Where is the truck?"
 
-Voice-first dispatch for small construction-material businesses in India. The owner speaks one
+Voice-first dispatch for small construction-material businesses in India — steel bars (sariya), cement and
+stone aggregate (gitti). The owner speaks one
 sentence per step — in Hindi, Hinglish or English, dictated with the **Wispr Flow** app — and the app
 creates the order, assigns the truck, prepares the GST bill, sends every WhatsApp-style update and
 tracks the truck to the weighbridge. Typing, registers and 100 phone calls a day become speaking.
@@ -49,6 +50,8 @@ Flow; there is no in-app mic button (speaking is done with the Wispr Flow app).
 | Dispatch | `MP 20 3333 nikal gayi` | Driver and receiver get the trip details (refused until the bill is approved) |
 | Status | `Ramesh Yadav ki gaadi kahan hai` | Where the truck is and its ETA |
 | Combined | `Patel Infra Sehore site dust 15 ton, MP 13 GA 7788, Suresh` | Order + truck in one card |
+| Steel | `Sharma ji ka order, Kolar wali site, 12 mm sariya 10 ton, kal subah tak` | Steel bars (HSN 7214, GST 18%); a bill like `MP 20 3333, 12 mm sariya, 10 ton, 52 hazaar rupaye` → ₹6,13,600 with an e-way bill panel |
+| Cement | `Patel Infra Dewas site, cement 200 bori` | Cement in 50 kg bags → 10 t (HSN 2523, GST 18%) |
 | Hindi | `शर्मा जी का ऑर्डर, कोलार साइट, सत्तर एमएम तीस टन, कल सुबह तक` | Same as the first order |
 
 Corrections work as people speak: `30 ton nahi nahi 32 ton` → 32 t. Number words too: `sattar mm tees ton iksath rupaye`.

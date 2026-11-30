@@ -1,7 +1,7 @@
 /**
  * Section 12.1 — bill maths. Pure functions, unit-tested.
  *
- * - taxable = quantity × rate; GST 5% (HSN 2517).
+ * - taxable = quantity × rate; GST at the material's rate (5% gitti HSN 2517; 18% steel bars 7214 and cement 2523).
  * - Place of supply = the delivery SITE's state code (docs/DECISIONS.md). Same as the business
  *   state → CGST 2.5% + SGST 2.5%; otherwise IGST 5%.
  * - Each tax rounded to 2 decimals; total rounded to the nearest rupee with a round-off line.

@@ -356,3 +356,12 @@ After a phase: `npm run lint` → `npm test` → `npm run build` → update this
   free service does not sleep; also runnable by hand from the Actions tab. Scheduled runs are best-effort and pause after
   60 days without commits.
 
+## Steel bars and cement
+
+- **Status:** done
+- **Date:** 2026-11-30 21:30 IST
+- **Why:** the pilot business (and the pitch deck) is steel and cement; the deck's "12 mm sariya" examples did not parse.
+- **Built:** sariya 8–25 mm (HSN 7214) and cement (HSN 2523) at GST 18% in the seed; steel/gitti size rules; cement bags
+  (50 kg); per-material GST labels on card, Bills, PDF, print; Console example chips for steel and cement; README rows.
+- **Tests:** 416 (+15 `lib/parser/__tests__/materials.test.ts`, incl. every deck sentence and the ₹52,000/t bill → ₹6,13,600).
+

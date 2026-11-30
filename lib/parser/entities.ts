@@ -7,6 +7,8 @@
  */
 import type { Catalog } from "../types";
 import {
+  BAG_TONS,
+  BAG_WORDS,
   BAJE_WORDS,
   CORRECTION_MARKERS,
   DAY_WORDS,
@@ -20,6 +22,7 @@ import {
   QUINTAL_WORDS,
   RATE_WORDS,
   RUPEE_AFTER,
+  STEEL_WORDS,
   RUPEE_BEFORE,
   SERIES_STOP,
   STOPWORDS,
@@ -182,21 +185,41 @@ function matchTrucks(toks: Tok[], used: Set<number>, catalog: Catalog): { mentio
 
 // ── Materials by size ("70 mm", "sattar ki gitti", "70 wali") ────────────────
 
+/**
+ * "70 mm", "70 wali", "sattar ki gitti", "12 mm sariya", "baarah sariya", "sariya 12 mm". A size
+ * with a steel word (sariya, TMT, सरिया) is the steel bar of that size; a size alone is gitti when
+ * gitti comes in that size ("10 mm" stays 10 mm gitti), else the only material of that size
+ * ("12 mm" → 12 mm sariya). Steel bars are told apart by HSN 72xx.
+ */
 function matchMaterialSizes(toks: Tok[], used: Set<number>, catalog: Catalog): Mention[] {
-  const bySize = new Map(catalog.materials.filter((m) => m.sizeMm !== null).map((m) => [m.sizeMm as number, m.id]));
+  const sized = catalog.materials.filter((m) => m.sizeMm !== null);
+  const isSteel = (hsn: string) => hsn.startsWith("72");
+  const gitti = new Map(sized.filter((m) => !isSteel(m.hsn)).map((m) => [m.sizeMm as number, m.id]));
+  const steel = new Map(sized.filter((m) => isSteel(m.hsn)).map((m) => [m.sizeMm as number, m.id]));
   const out: Mention[] = [];
   for (let k = 0; k < toks.length; k++) {
     const t = toks[k];
-    if (t.kind !== "num" || used.has(k) || !bySize.has(t.value)) continue;
+    if (t.kind !== "num" || used.has(k) || (!gitti.has(t.value) && !steel.has(t.value))) continue;
     const w1 = toks[k + 1]?.kind === "word" ? toks[k + 1].text : "";
     const w2 = toks[k + 2]?.kind === "word" ? toks[k + 2].text : "";
+    const before = toks[k - 1]?.kind === "word" ? toks[k - 1].text : "";
     let end: number;
-    if (MM_WORDS.has(w1)) end = GITTI_WORDS.has(w2) ? k + 3 : k + 2;
-    else if (WALI_WORDS.has(w1) || GITTI_WORDS.has(w1)) end = GITTI_WORDS.has(w2) ? k + 3 : k + 2;
-    else if (KI_WORDS.has(w1) && GITTI_WORDS.has(w2)) end = k + 3;
+    let kind: "gitti" | "steel" | null = null;
+    const tail = (at: number) => {
+      if (GITTI_WORDS.has(toks[at]?.kind === "word" ? toks[at].text : "")) return { end: at + 1, kind: "gitti" as const };
+      if (STEEL_WORDS.has(toks[at]?.kind === "word" ? toks[at].text : "")) return { end: at + 1, kind: "steel" as const };
+      return { end: at, kind: null };
+    };
+    if (MM_WORDS.has(w1) || WALI_WORDS.has(w1)) ({ end, kind } = tail(k + 2));
+    else if (GITTI_WORDS.has(w1)) ({ end, kind } = { end: k + 2, kind: "gitti" });
+    else if (STEEL_WORDS.has(w1)) ({ end, kind } = { end: k + 2, kind: "steel" });
+    else if (KI_WORDS.has(w1) && (GITTI_WORDS.has(w2) || STEEL_WORDS.has(w2))) ({ end, kind } = tail(k + 2));
     else continue;
+    if (!kind && STEEL_WORDS.has(before)) kind = "steel"; // "sariya 12 mm"
+    const id = kind === "steel" ? steel.get(t.value) : kind === "gitti" ? gitti.get(t.value) : (gitti.get(t.value) ?? steel.get(t.value));
+    if (!id) continue; // "70 mm sariya": no such bar — leave it to the material question
     for (let x = k; x < end; x++) used.add(x);
-    out.push({ kind: "material", ids: [bySize.get(t.value)!], exact: true, heard: toks.slice(k, end).map((x) => x.text).join(" "), start: k, end });
+    out.push({ kind: "material", ids: [id], exact: true, heard: toks.slice(k, end).map((x) => x.text).join(" "), start: k, end });
   }
   return out;
 }
@@ -222,6 +245,7 @@ function matchQuantities(toks: Tok[], used: Set<number>): NumMention[] {
         end = k + 4;
       }
     } else if (QUINTAL_WORDS.has(unit)) value = t.value / 10;
+    else if (BAG_WORDS.has(unit)) value = Math.round(t.value * BAG_TONS * 1000) / 1000; // cement: 50 kg a bag
     else if (KILO_WORDS.has(unit)) value = t.value / 1000;
     else continue;
     for (let x = k; x < end; x++) used.add(x);

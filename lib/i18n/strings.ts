@@ -91,6 +91,8 @@ export const STRINGS = {
   "examples.dispatch": ["Ravana", "रवाना", "Dispatch"],
   "examples.status": ["Gaadi kahan hai?", "गाड़ी कहाँ है?", "Where is it?"],
   "examples.combined": ["Order + loading ek saath", "ऑर्डर + लोडिंग एक साथ", "Order + load together"],
+  "examples.steel": ["Sariya ka order", "सरिया का ऑर्डर", "Steel bars order"],
+  "examples.cement": ["Cement (bori mein)", "सीमेंट (बोरी में)", "Cement in bags"],
   "trips.title": ["Chalu gaadiyan", "चालू गाड़ियाँ", "Active trucks"],
   "trips.empty": [
     "Abhi koi gaadi chalu nahi. Upar order boliye — yahan dikhegi.",

@@ -135,7 +135,7 @@ export async function renderBillPdf(d: BillDocument): Promise<Buffer> {
   text("Authorised signatory", 340, sy + 4, { width: 215, align: "right", color: MUTED });
   text("Receiver's signature", L, sy + 4, { color: MUTED });
   doc.moveTo(L, sy).lineTo(L + 175, sy).lineWidth(0.8).strokeColor(INK).stroke();
-  text("This is a computer-generated invoice. Goods: crushed stone aggregate (HSN 2517), GST 5%.", L, 790, { size: 8, color: MUTED, width: W, align: "center" });
+  text(`This is a computer-generated invoice. Goods: ${d.material.name} (HSN ${d.material.hsn}), GST ${d.material.gstRate}%.`, L, 790, { size: 8, color: MUTED, width: W, align: "center" });
 
   doc.end();
   return done;

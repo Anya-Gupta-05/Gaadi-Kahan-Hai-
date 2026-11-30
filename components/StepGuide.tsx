@@ -18,6 +18,10 @@ export const spokenTruck = (display: string | null) => {
 };
 
 const mm = (material: string) => material.match(/^\d+\s*mm/i)?.[0] ?? material;
+/** "12 mm sariya" stays whole (so it is never read as gitti); gitti is said as "70 mm". */
+const billMaterial = (material: string) => (/sariya/i.test(material) ? material : /cement/i.test(material) ? "cement" : mm(material));
+/** A believable per-ton rate for the example: steel ~₹52,000, cement ~₹7,000, gitti ₹61. */
+const sampleRate = (material: string) => (/sariya/i.test(material) ? "52 hazaar rupaye" : /cement/i.test(material) ? "7 hazaar rupaye" : "61 rupaye");
 
 type Next = { step: number; key: StringKey; example: string; trip: TripView | null; approve?: boolean };
 
@@ -33,7 +37,7 @@ export function nextStep(trips: TripView[]): Next {
     case "ORDERED":
       return { step: 1, key: "next.load", example: EXAMPLES.load, trip };
     case "LOADING":
-      return { step: 2, key: "next.bill", example: `${truck}, ${mm(trip.materialName)}, ${trip.quantityTons} ton, 61 rupaye`, trip };
+      return { step: 2, key: "next.bill", example: `${truck}, ${billMaterial(trip.materialName)}, ${trip.quantityTons} ton, ${sampleRate(trip.materialName)}`, trip };
     case "BILL_PENDING":
       return { step: 2, key: "next.approve", example: `${truck} ka bill pass karo`, trip, approve: true };
     default:
@@ -49,6 +53,8 @@ export const EXAMPLES = {
   dispatch: "MP 20 3333 nikal gayi",
   status: "MP 20 3333 kahan hai",
   combined: "Patel Infra Sehore site dust 15 ton, MP 13 GA 7788, Suresh",
+  steel: "Verma builders ka order, 12 mm sariya 10 ton, kal subah tak",
+  cement: "Patel Infra Dewas site, cement 200 bori",
 };
 
 const MORE: { key: StringKey; text: string }[] = [
@@ -58,6 +64,8 @@ const MORE: { key: StringKey; text: string }[] = [
   { key: "examples.dispatch", text: EXAMPLES.dispatch },
   { key: "examples.status", text: EXAMPLES.status },
   { key: "examples.combined", text: EXAMPLES.combined },
+  { key: "examples.steel", text: EXAMPLES.steel },
+  { key: "examples.cement", text: EXAMPLES.cement },
 ];
 
 /** The four owner steps as a strip; the current one is highlighted. */
