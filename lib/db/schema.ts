@@ -8,9 +8,9 @@
  * Bump when the schema changes. A database with an older version is dropped and reseeded on
  * open (it only ever holds demo data). Stored in SQLite's PRAGMA user_version.
  * 1 = Phase 0, 2 = Phase 1/2 (nullable invoice_number, pending_commands.card/result),
- * 3 = Phase 3 (Devanagari rep names).
+ * 3 = Phase 3 (Devanagari rep names), 4 = UI languages (messages.text_en / text_hinglish).
  */
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 export const TABLES_IN_DELETE_ORDER = [
   "events",
@@ -169,7 +169,9 @@ CREATE TABLE IF NOT EXISTS messages (
   text_lang    TEXT NOT NULL CHECK (text_lang IN ('hi','en')),
   kind         TEXT NOT NULL CHECK (kind IN ('TEXT','VOICE_NOTE','DOCUMENT')),
   document_url TEXT,
-  created_at   TEXT NOT NULL
+  created_at   TEXT NOT NULL,
+  text_en      TEXT,            -- owner alerts only: English, for the UI language switch
+  text_hinglish TEXT            -- owner alerts only: Hinglish (Roman Hindi)
 );
 CREATE INDEX IF NOT EXISTS idx_messages_created ON messages(created_at);
 CREATE INDEX IF NOT EXISTS idx_messages_contact ON messages(contact_role, contact_id);

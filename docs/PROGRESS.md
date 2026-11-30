@@ -180,7 +180,64 @@ After a phase: `npm run lint` → `npm test` → `npm run build` → update this
   - Trip controls (next toll, arrive, auto-run), tick logic and driver location replies are Phase 6.
   - Firefox and Safari have no speech recognition: the mic is hidden there (Wispr Flow / typing still work).
   - Unread badges reset on page reload. Weighbridge operator names are Roman only in Hindi messages.
-  - The mobile nav scrolls sideways to reach "Customers" on very narrow screens.
+  - The mobile nav scrolls sideways to reach "Customers" on very narrow screens. (Fixed in the UI redesign.)
 - **Next step:** Phases 5+6 — bill PDF, print view, e-way bill panel, tracking simulation, tick, missed
   checkpoints, weighbridge three-way flow, delivery.
+
+## UI redesign + Hinglish / हिंदी / English
+
+- **Status:** done (not yet committed)
+- **Date:** 2026-11-30 03:20 IST
+- **Why:** the Phase 3+4 screens showed every label twice (Hindi · English), had no "what next" guidance, long flat
+  lists and developer details on every page. The team chose the options below.
+- **Built:**
+  - **Languages:** Hinglish (default), हिंदी, English via a header switch; cookie + React context (`lib/i18n/`); every UI
+    label and every owner-facing server text in all three (see DECISIONS.md). Contact messages are unchanged.
+  - **Design system:** tokens in `app/globals.css`; `components/ui/` — `Plate` (number plate), `StageBadge`/`StepBars`,
+    `Icon`, `PageTitle`/`EmptyState`; Mukta + Baloo 2 fonts.
+  - **Console:** step strip, command box, "Agla kadam" hint with one tailored example + more examples, confirm card
+    redesign (corrections in yellow, message checkboxes, big Confirm), active trucks, alerts, live chats panel.
+  - **Chats:** two-pane WhatsApp layout (`components/chat/`), recent first, idle contacts folded by role, example replies.
+  - **Trucks (/track):** empty state with a button to the Console; six stage columns in one row on laptops; plates on cards;
+    timeline drawer in the UI language.
+  - **Bills:** segmented Munim ji / Seth ji switch, draft cards with the e-way note, approved list with plate and PDF link.
+  - **Customers:** collapsible customer cards; add-customer / add-site forms folded behind "+" rows.
+  - **Header:** brand, tabs, language switch, settings menu (system status + Reset demo); bottom tab bar on phones.
+- **Tests:** 289 total (2 new in `flow.test.ts`: Hinglish on cards, questions, notices, noise, status, blocked replies,
+  alerts; `AppError.messageHinglish`). Lint and build pass. Screenshots in headless Chrome at 1440 px and 390 px in all
+  three languages: no page errors, no horizontal scroll on phones.
+- **Known issues:** unchanged from Phases 3+4, except the mobile nav no longer scrolls sideways. Material names
+  ("70 mm gitti") stay in Roman letters in Hindi mode.
+- **Next step:** Phases 5+6 — bill PDF, print view, e-way bill panel, tracking simulation, tick, missed
+  checkpoints, weighbridge three-way flow, delivery.
+
+## Add customers by voice + demo trips + Highway colours
+
+- **Status:** done (not yet committed)
+- **Date:** 2026-11-30 15:10 IST
+- **Why:** the team asked for voice to be the main way to add customers/sites (form as fallback, editable after
+  dictation), more (but minimal) colour, and mock chats for the demo.
+- **Built:**
+  - `lib/parser/contacts.ts` + `POST /api/customers/parse`: one sentence → customer or site form fields.
+  - `lib/parser/translit.ts`: Roman ⇄ Devanagari names (auto Hindi spelling, editable).
+  - Customers screen: "Nayi party ya site jodo" panel — Party/Site switch, 3-step strip (bolo → check → save), command box
+    with an example, filled form with Bola / Andaza / missing marks, speak-again merge, manual form link.
+  - `lib/trips/demo.ts`: three demo trips with full chat history and two alerts, loaded at first start and on Reset demo.
+    Seed: + driver Gopal Meena, + truck MP 04 HE 1122.
+  - Highway colours: slate header, amber active-tab marker, tinted card headers, slate headings.
+  - Revised after the owner's test: the contact parser works by field label in any order (labels before or after values,
+    "nahi" corrections), keeps misheard phones/GSTINs for a red "Check" mark (save blocked until fixed), shows the words it
+    could not place, converts mixed-script names, and takes a customer's site names — after saving, one button per site
+    opens the site form already filled.
+  - Then: on-screen "Say this" sentences covering every field; customer/weighbridge/route fields are dictatable text
+    boxes with suggestions (`lib/parser/choice.ts`); clearer browser-mic network error with an on-device fallback;
+    Devanagari kanta/route names matched and Devanagari addresses spelled in Roman for the PDF.
+  - Then: add customer/site in 10 more Indian languages (`lib/parser/scripts.ts`, `lib/parser/languages.ts`), with a
+    language line under the box.
+- **Tests:** 353 total (contacts + choice 37, languages 24). (+24 `contacts.test.ts` incl. the owner's own Hindi-mode sentence and an any-order sentence, +3
+  `demo.test.ts` incl. the section 18 demo on top of the demo trips).
+  Lint, typecheck and build pass. Screenshots at 1440 px and 390 px: no page errors, no horizontal scroll.
+- **Known issues:** transliteration is a best guess for uncommon names (e.g. "Rakesh" → "रकेश"); edit it on the form.
+  Demo trips' toll crossings are written directly (Phase 6 will add the real toll simulation).
+- **Next step:** Phases 5+6.
 

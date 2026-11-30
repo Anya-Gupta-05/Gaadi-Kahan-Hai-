@@ -417,7 +417,7 @@ describe("GET /api/state", () => {
     tripAt(db, "LOADING", now);
     const s1: StateResponse = getState(db, undefined, now());
     expect(s1.trips[0]).toMatchObject({ customerName: "Sharma Constructions", siteName: "Kolar Road", truckDisplay: "MP 20 GA 3333", driverName: "Ramesh Yadav", repName: "Anil Tiwari" });
-    expect(Object.fromEntries(Object.entries(s1.contactsByRole).map(([k, v]) => [k, v.length]))).toEqual({ DRIVER: 4, RECEIVER_REP: 7, WEIGHBRIDGE: 6, CUSTOMER_MAIN: 3 });
+    expect(Object.fromEntries(Object.entries(s1.contactsByRole).map(([k, v]) => [k, v.length]))).toEqual({ DRIVER: 5, RECEIVER_REP: 7, WEIGHBRIDGE: 6, CUSTOMER_MAIN: 3 });
     expect(s1.capabilities.parser).toBe("RULES");
     expect(s1.messages).toHaveLength(2);
     expect(s1.serverTime).toBe(s1.now);
@@ -426,5 +426,53 @@ describe("GET /api/state", () => {
     expect(s2.messages).toEqual([]);
     expect(s2.pending?.status).toBe("AWAITING_CONFIRMATION");
     expect(s2.pendingBySource).toHaveLength(1);
+  });
+});
+
+describe("UI languages: owner-facing text in Hinglish, हिंदी and English", () => {
+  it("cards, questions, notices, noise replies, status answers and errors carry Hinglish", () => {
+    db = freshDb();
+    const now = clock();
+
+    const c1 = card(say("Sharma ji ka order, Kolar wali site, 70 mm gitti 30 ton, kal subah tak", now));
+    expect(c1.titleHinglish).toMatch(/^Naya order: Sharma Constructions — Kolar Road/);
+    const expected = c1.fields.find((f) => f.field === "expectedAt")!;
+    expect(expected.labelHinglish).toBe("Kab tak");
+    expect(expected.valueHinglish).toMatch(/^kal subah 9 baje$/);
+    expect(expected.valueHi).toMatch(/^कल सुबह 9 बजे$/);
+    const done = confirmPending(db, c1.pendingId, {}, now());
+    expect(done.noticeHinglish).toBe("Order ban gaya");
+
+    const q = say("MP 20 3333 pe load karo, Ramesh chalayega", now);
+    if (q.kind !== "CLARIFICATION") throw new Error(q.kind);
+    expect(q.clarification.questionHinglish).toBe("Ramesh Yadav ya Ramesh Patel?");
+    const c2 = card(say("Yadav wala", now));
+    expect(c2.titleHinglish).toMatch(/Ramesh Yadav chalayega/);
+    confirmPending(db, c2.pendingId, {}, now());
+
+    const noise = say("hmm", now);
+    expect(noise).toMatchObject({ kind: "NO_ACTION" });
+    if (noise.kind === "NO_ACTION") expect(noise.messageHinglish).toMatch(/^Awaaz saaf nahi aayi/);
+
+    const status = say("MP 20 3333 kahan hai", now);
+    expect(status).toMatchObject({ kind: "INFO" });
+    if (status.kind === "INFO") expect(status.textHinglish).toBeTruthy();
+
+    // Dispatch before the bill is approved: blocked, in every language.
+    const blocked = say("MP 20 3333 nikal gayi", now);
+    expect(blocked).toMatchObject({ kind: "BLOCKED", messageHinglish: "Bill abhi approve nahi hua hai" });
+
+    // Owner alerts are stored with English and Hinglish copies.
+    const alert = getState(db, undefined, now()).alerts[0];
+    if (alert) {
+      expect(alert.textEn).toBeTruthy();
+      expect(alert.textHinglish).toBeTruthy();
+    }
+  });
+
+  it("AppError exposes messageHinglish in the API error", () => {
+    const e = new AppError("NOT_FOUND", "Truck not found", { hi: "गाड़ी नहीं मिली", hinglish: "Gaadi nahi mili" });
+    expect(e.toApiError()).toEqual({ code: "NOT_FOUND", message: "Truck not found", messageHi: "गाड़ी नहीं मिली", messageHinglish: "Gaadi nahi mili" });
+    expect(new AppError("NOT_FOUND", "x", "हिंदी").toApiError()).toEqual({ code: "NOT_FOUND", message: "x", messageHi: "हिंदी" });
   });
 });

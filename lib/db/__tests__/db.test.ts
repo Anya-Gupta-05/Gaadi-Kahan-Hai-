@@ -81,7 +81,7 @@ describe("database", () => {
   it("creates tables and seeds an empty database", () => {
     db = openDatabase(":memory:");
     const counts = getTableCounts(db);
-    expect(counts).toMatchObject({ customers: 3, sites: 7, drivers: 4, trucks: 4, materials: 5, weighbridges: 6, routes: 7, trips: 0 });
+    expect(counts).toMatchObject({ customers: 3, sites: 7, drivers: 5, trucks: 5, materials: 5, weighbridges: 6, routes: 7, trips: 0 });
   });
 
   it("seeding is idempotent", () => {
@@ -115,7 +115,7 @@ describe("database", () => {
     ).run(now, now);
     db.prepare("DELETE FROM drivers WHERE id = 'drv_1'").run(); // drv_1 is no truck's default
     resetDatabase(db);
-    expect(getTableCounts(db)).toMatchObject({ trips: 0, drivers: 4 });
+    expect(getTableCounts(db)).toMatchObject({ trips: 0, drivers: 5 });
   });
 
   it("round-trips a pending command through its JSON columns", () => {

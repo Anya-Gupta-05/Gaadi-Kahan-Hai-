@@ -33,7 +33,7 @@ function aliasList(...groups: (string | null | undefined)[][]): string[] {
 export function addCustomer(db: Db, body: NewCustomerBody): Customer {
   return db.transaction((): Customer => {
     if (listCustomers(db).some((c) => c.name.toLowerCase() === body.name.trim().toLowerCase())) {
-      throw new AppError("VALIDATION_ERROR", `Customer "${body.name}" already exists`, "यह ग्राहक पहले से है");
+      throw new AppError("VALIDATION_ERROR", `Customer "${body.name}" already exists`, { hi: "यह ग्राहक पहले से है", hinglish: "Yeh party pehle se hai" });
     }
     const name = body.name.trim();
     const nameHi = body.nameHi?.trim() || name;
@@ -56,15 +56,15 @@ export function addCustomer(db: Db, body: NewCustomerBody): Customer {
 
 export function addSite(db: Db, body: NewSiteBody): Site {
   return db.transaction((): Site => {
-    if (!listCustomers(db).some((c) => c.id === body.customerId)) throw notFound("Customer", body.customerId, "ग्राहक नहीं मिला");
+    if (!listCustomers(db).some((c) => c.id === body.customerId)) throw notFound("Customer", body.customerId, { hi: "ग्राहक नहीं मिला", hinglish: "Party nahi mili" });
     if ((body.repName === null) !== (body.repPhone === null)) {
-      throw new AppError("VALIDATION_ERROR", "Give both the rep's name and phone, or neither", "रिसीवर का नाम और नंबर दोनों दीजिए");
+      throw new AppError("VALIDATION_ERROR", "Give both the rep's name and phone, or neither", { hi: "रिसीवर का नाम और नंबर दोनों दीजिए", hinglish: "Receiver ka naam aur number dono dijiye" });
     }
     if (body.weighbridgeId && !db.prepare("SELECT 1 FROM weighbridges WHERE id = ?").get(body.weighbridgeId)) throw notFound("Weighbridge", body.weighbridgeId);
     if (body.routeId && !db.prepare("SELECT 1 FROM routes WHERE id = ?").get(body.routeId)) throw notFound("Route", body.routeId);
     const name = body.name.trim();
     if (listSites(db, body.customerId).some((s) => s.name.toLowerCase() === name.toLowerCase())) {
-      throw new AppError("VALIDATION_ERROR", `Site "${name}" already exists for this customer`, "यह साइट पहले से है");
+      throw new AppError("VALIDATION_ERROR", `Site "${name}" already exists for this customer`, { hi: "यह साइट पहले से है", hinglish: "Yeh site pehle se hai" });
     }
     const nameHi = body.nameHi?.trim() || name;
     const site: Site = {

@@ -1,39 +1,51 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono, Noto_Sans_Devanagari } from "next/font/google";
-import { Nav } from "@/components/Nav";
-import { StatusBar } from "@/components/StatusBar";
+import { Baloo_2, Mukta } from "next/font/google";
+import { cookies } from "next/headers";
+import Link from "next/link";
+import { BottomNav, Nav } from "@/components/Nav";
+import { LangSwitch, OfflineBanner, SettingsMenu } from "@/components/StatusBar";
+import { Brand } from "@/components/Brand";
 import { StateProvider } from "@/lib/client/StateProvider";
+import { LangProvider } from "@/lib/i18n";
+import { htmlLang, LANG_COOKIE, parseLang } from "@/lib/i18n/shared";
 import "./globals.css";
 
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
-const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
-const devanagari = Noto_Sans_Devanagari({ variable: "--font-devanagari", subsets: ["devanagari"], weight: ["400", "600", "700"] });
+// Mukta (Ek Type) covers Latin and Devanagari in one family, so Hinglish, हिंदी and English share
+// one voice. Baloo 2 is the rounded display face for headings — friendly, legible, signage-like.
+const mukta = Mukta({ variable: "--font-mukta", subsets: ["latin", "devanagari"], weight: ["400", "500", "600", "700", "800"] });
+const baloo = Baloo_2({ variable: "--font-baloo", subsets: ["latin", "devanagari"], weight: ["600", "700", "800"] });
 
 export const metadata: Metadata = {
   title: "Gaadi Kahan Hai? · गाड़ी कहाँ है?",
   description: "Voice-first dispatch for construction-material businesses — speak with Wispr Flow",
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#1e3a5f" };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const lang = parseLang((await cookies()).get(LANG_COOKIE)?.value);
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} ${devanagari.variable} h-full antialiased`}>
+    <html lang={htmlLang(lang)} className={`${mukta.variable} ${baloo.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
-        <StateProvider>
-          <header className="z-10 border-b border-stone-300 bg-stone-100/95 backdrop-blur md:sticky md:top-0">
-            <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-1 px-3 pt-2 sm:px-6">
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                <p className="text-xl font-extrabold text-emerald-800">
-                  Gaadi Kahan Hai? <span className="font-semibold text-stone-600">· गाड़ी कहाँ है?</span>
-                </p>
+        <LangProvider initial={lang}>
+          <StateProvider>
+            <header className="sticky top-0 z-20 bg-slate text-white shadow-md">
+              <div className="mx-auto flex h-16 w-full max-w-[1500px] items-center gap-3 px-4 sm:px-6">
+                <Link href="/" className="shrink-0">
+                  <Brand />
+                </Link>
                 <Nav />
+                <div className="ml-auto flex items-center gap-1 sm:gap-2">
+                  <LangSwitch />
+                  <SettingsMenu />
+                </div>
               </div>
-              <StatusBar />
-            </div>
-          </header>
-          <main className="mx-auto w-full max-w-[1600px] flex-1 px-3 py-4 sm:px-6">{children}</main>
-        </StateProvider>
+              <OfflineBanner />
+            </header>
+            <main className="mx-auto w-full max-w-[1500px] flex-1 px-4 pt-5 pb-24 sm:px-6 md:pb-10">{children}</main>
+            <BottomNav />
+          </StateProvider>
+        </LangProvider>
       </body>
     </html>
   );

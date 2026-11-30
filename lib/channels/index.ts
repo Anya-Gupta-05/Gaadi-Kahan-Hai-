@@ -23,6 +23,9 @@ export type OutgoingMessage = {
   documentUrl?: string | null;
   /** OUT (default) = from the business to the contact; IN = a reply from the contact. */
   direction?: MessageDirection;
+  /** Owner alerts only: English and Hinglish versions for the UI language switch. */
+  textEn?: string | null;
+  textHinglish?: string | null;
 };
 
 export interface MessageChannel {
@@ -42,6 +45,8 @@ export function recordMessage(db: Database.Database, msg: OutgoingMessage, now: 
     kind: msg.kind,
     documentUrl: msg.documentUrl ?? null,
     createdAt: now,
+    textEn: msg.textEn ?? null,
+    textHinglish: msg.textHinglish ?? null,
   };
   const row = toMessageRow(message);
   db.prepare(insertSql("messages", row)).run(row);

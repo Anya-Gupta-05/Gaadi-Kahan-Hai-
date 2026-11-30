@@ -12,7 +12,7 @@
  */
 import type Database from "better-sqlite3";
 import { computeBill, formatRupees, needsEwayBill } from "../billing/calc";
-import { tons, whenEn, whenHi } from "../channels/templates";
+import { tons, whenEn, whenHi, whenHinglish } from "../channels/templates";
 import { demoMinutesToMs } from "../config";
 import { getCatalog, newId, nowIso } from "../db";
 import { AppError } from "../errors";
@@ -31,6 +31,7 @@ import type {
   ConfirmationCard,
   ConfirmBody,
   ExecutionResult,
+  LocalizedText,
   ParseContext,
   ParsedCommand,
   PendingCommand,
@@ -60,6 +61,7 @@ type Db = Database.Database;
 
 const NOISE_HI = "आवाज़ साफ़ नहीं आई, एक बार फिर बोलिए";
 const NOISE_EN = "Couldn't catch that — please say it again";
+const NOISE_HL = "Awaaz saaf nahi aayi, ek baar phir boliye";
 
 export function buildParseContext(db: Db, source: CommandSource, now: string): ParseContext {
   return { source, pending: openPendingFor(db, source), now, catalog: getCatalog(db), activeTrips: listActiveTrips(db) };
@@ -108,10 +110,10 @@ export function handleCommand(db: Db, body: CommandBody, now: string = nowIso())
 
 function noAction(text: string, heard: string, pending: PendingCommand | null): CommandResult {
   const tokens = normalize(text ?? "").tokens;
-  if (!tokens.length) return { kind: "NO_ACTION", reason: "EMPTY", messageHi: NOISE_HI, messageEn: NOISE_EN, heard };
+  if (!tokens.length) return { kind: "NO_ACTION", reason: "EMPTY", messageHi: NOISE_HI, messageEn: NOISE_EN, messageHinglish: NOISE_HL, heard };
   const signals = detectSignals(tokens);
   if (!pending && (signals.get("CONFIRM") || signals.get("CANCEL"))) {
-    return { kind: "NO_ACTION", reason: "NOTHING_PENDING", messageHi: "अभी कोई कमांड बाकी नहीं है", messageEn: "Nothing is waiting for confirmation", heard };
+    return { kind: "NO_ACTION", reason: "NOTHING_PENDING", messageHi: "अभी कोई कमांड बाकी नहीं है", messageEn: "Nothing is waiting for confirmation", messageHinglish: "Abhi koi command baaki nahi hai", heard };
   }
   const q = pending?.clarification;
   return {
@@ -119,6 +121,7 @@ function noAction(text: string, heard: string, pending: PendingCommand | null): 
     reason: tokens.length < 2 ? "NOISE" : "NO_ENTITY",
     messageHi: q ? `${NOISE_HI}। ${q.questionHi}` : NOISE_HI,
     messageEn: q ? `${NOISE_EN}. ${q.questionEn}` : NOISE_EN,
+    messageHinglish: q ? `${NOISE_HL}. ${q.questionHinglish ?? q.questionEn}` : NOISE_HL,
     heard,
   };
 }
@@ -128,6 +131,7 @@ const blocked = (e: AppError, heard: string): CommandResult => ({
   code: e.code,
   messageHi: e.messageHi ?? e.message,
   messageEn: e.message,
+  messageHinglish: e.messageHinglish ?? e.message,
   heard,
 });
 
@@ -210,7 +214,7 @@ function proceed(db: Db, ctx: ParseContext, parsed: ParsedCommand, transcript: s
   const heard = parsed.heard;
   const unknown = parsed.unknownEntities?.[0];
   if (unknown) {
-    return blocked(new AppError("NOT_FOUND", `Truck not found: ${unknown.heard}`, `यह गाड़ी लिस्ट में नहीं है: ${unknown.heard}`), heard);
+    return blocked(new AppError("NOT_FOUND", `Truck not found: ${unknown.heard}`, { hi: `यह गाड़ी लिस्ट में नहीं है: ${unknown.heard}`, hinglish: `Yeh gaadi list mein nahi hai: ${unknown.heard}` }), heard);
   }
   const p = enrich(parsed, ctx);
   const id = existing?.id ?? newId("pc");
@@ -242,27 +246,27 @@ function precheck(db: Db, p: ParsedCommand, ctx: ParseContext): void {
       if ((p.alsoIntents ?? []).includes("ASSIGN_TRUCK") && f.truckId) assertTruckFree(tx, f.truckId);
       return;
     case "ASSIGN_TRUCK": {
-      if (!f.tripId) throw new AppError("NOT_FOUND", "No open order to load — create the order first", "कोई खुला ऑर्डर नहीं है — पहले ऑर्डर बोलिए");
+      if (!f.tripId) throw new AppError("NOT_FOUND", "No open order to load — create the order first", { hi: "कोई खुला ऑर्डर नहीं है — पहले ऑर्डर बोलिए", hinglish: "Koi khula order nahi hai — pehle order boliye" });
       const trip = requireTrip(db, f.tripId);
-      if (trip.stage !== "ORDERED") throw new AppError("INVALID_TRANSITION", "This order already has a truck", "इस ऑर्डर पर पहले से गाड़ी लगी है");
+      if (trip.stage !== "ORDERED") throw new AppError("INVALID_TRANSITION", "This order already has a truck", { hi: "इस ऑर्डर पर पहले से गाड़ी लगी है", hinglish: "Is order par pehle se gaadi lagi hai" });
       if (f.truckId) assertTruckFree(tx, f.truckId, trip.id);
       return;
     }
     case "CREATE_BILL":
-      if (!f.tripId) throw new AppError("NOT_FOUND", "This truck has no trip being loaded", "इस गाड़ी पर अभी कोई लोडिंग नहीं है");
+      if (!f.tripId) throw new AppError("NOT_FOUND", "This truck has no trip being loaded", { hi: "इस गाड़ी पर अभी कोई लोडिंग नहीं है", hinglish: "Is gaadi par abhi koi loading nahi hai" });
       assertCanBill(tx, requireTrip(db, f.tripId));
       return;
     case "APPROVE_BILL": {
-      if (!f.tripId) throw new AppError("NOT_FOUND", "No bill found for this truck", "इस गाड़ी का कोई बिल नहीं मिला");
+      if (!f.tripId) throw new AppError("NOT_FOUND", "No bill found for this truck", { hi: "इस गाड़ी का कोई बिल नहीं मिला", hinglish: "Is gaadi ka koi bill nahi mila" });
       const bills = billsForTrip(db, f.tripId);
       if (bills.some((b) => b.status === "APPROVED")) {
-        throw new AppError("BILL_ALREADY_APPROVED", "Bill already approved; edit it on the Bills screen", "बिल पहले ही अप्रूव हो चुका है");
+        throw new AppError("BILL_ALREADY_APPROVED", "Bill already approved; edit it on the Bills screen", { hi: "बिल पहले ही अप्रूव हो चुका है", hinglish: "Bill pehle hi approve ho chuka hai" });
       }
-      if (!bills.some((b) => b.status === "DRAFT")) throw new AppError("NOT_FOUND", "No draft bill for this truck", "इस गाड़ी का कोई ड्राफ्ट बिल नहीं है");
+      if (!bills.some((b) => b.status === "DRAFT")) throw new AppError("NOT_FOUND", "No draft bill for this truck", { hi: "इस गाड़ी का कोई ड्राफ्ट बिल नहीं है", hinglish: "Is gaadi ka koi draft bill nahi hai" });
       return;
     }
     case "DISPATCH": {
-      if (!f.tripId) throw new AppError("NOT_FOUND", "This truck has no active trip", "इस गाड़ी की कोई चालू ट्रिप नहीं है");
+      if (!f.tripId) throw new AppError("NOT_FOUND", "This truck has no active trip", { hi: "इस गाड़ी की कोई चालू ट्रिप नहीं है", hinglish: "Is gaadi ki koi chalu trip nahi hai" });
       const trip = requireTrip(db, f.tripId);
       try {
         assertCanDispatch(trip);
@@ -275,32 +279,69 @@ function precheck(db: Db, p: ParsedCommand, ctx: ParseContext): void {
       return;
     }
     default:
-      throw new AppError("VALIDATION_ERROR", `Unsupported command: ${p.intent}`, "यह कमांड अभी नहीं चलती");
+      throw new AppError("VALIDATION_ERROR", `Unsupported command: ${p.intent}`, { hi: "यह कमांड अभी नहीं चलती", hinglish: "Yeh command abhi nahi chalti" });
   }
 }
 
 // ── Confirmation card ────────────────────────────────────────────────────────
 
+/** Field labels in every UI language (English, Devanagari, Hinglish). */
+const LABELS: Record<string, [string, string, string]> = {
+  tripId: ["Order", "ऑर्डर", "Order"],
+  truckId: ["Truck", "गाड़ी", "Gaadi"],
+  driverId: ["Driver", "ड्राइवर", "Driver"],
+  customerId: ["Customer", "ग्राहक", "Party"],
+  siteId: ["Site", "साइट", "Site"],
+  materialId: ["Material", "माल", "Maal"],
+  quantityTons: ["Quantity", "मात्रा", "Kitna maal"],
+  expectedAt: ["Expected by", "कब तक", "Kab tak"],
+  ratePerTon: ["Rate", "रेट", "Rate"],
+  taxableValue: ["Taxable value", "कर योग्य राशि", "Taxable amount"],
+  igst: ["IGST 5%", "IGST 5%", "IGST 5%"],
+  cgst: ["CGST 2.5%", "CGST 2.5%", "CGST 2.5%"],
+  sgst: ["SGST 2.5%", "SGST 2.5%", "SGST 2.5%"],
+  roundOff: ["Round off", "राउंड ऑफ़", "Round off"],
+  total: ["Total", "कुल", "Kul"],
+  invoiceNumber: ["Invoice number", "बिल नंबर", "Bill number"],
+  eta: ["ETA", "पहुँचने का समय", "Kab pahunchegi"],
+};
+
+const EWAY_WARNING: LocalizedText = {
+  en: "E-way bill needed (value above ₹50,000) — confirm with your accountant",
+  hi: "ई-वे बिल चाहिए (₹50,000 से ज़्यादा) — मुनीम जी से पक्का कर लीजिए",
+  hinglish: "E-way bill chahiye (₹50,000 se zyada) — munim ji se pakka kar lijiye",
+};
+
 function buildCard(db: Db, p: ParsedCommand, ctx: ParseContext, pendingId: string): ConfirmationCard {
   const look = makeLookup(ctx.catalog);
   const f = p.fields;
   const rows: CardField[] = [];
-  const warnings: string[] = [];
+  const warnings: LocalizedText[] = [];
   let planned: Planned[] = [];
   let stageAfter: TripStage | null = null;
-  let titleHi = "";
-  let titleEn = "";
+  const title: LocalizedText = { en: "", hi: "", hinglish: "" };
   const heardFor = (field: string) => p.matches?.find((m) => m.field === field && !m.exact)?.heard;
-  const row = (field: string, label: string, labelHi: string, value: string) => {
+  /** One card row; `alt` gives the value in Hindi and Hinglish when it reads differently. */
+  const row = (field: string, value: string, alt?: { hi: string; hinglish: string }) => {
+    const [label, labelHi, labelHinglish] = LABELS[field] ?? [field, field, field];
     const h = heardFor(field);
-    rows.push(h ? { field, label, labelHi, value, heard: h } : { field, label, labelHi, value });
+    rows.push({
+      field,
+      label,
+      labelHi,
+      labelHinglish,
+      value,
+      ...(alt ? { valueHi: alt.hi, valueHinglish: alt.hinglish } : {}),
+      ...(h ? { heard: h } : {}),
+    });
   };
+  const whenRow = (field: string, iso: string) => row(field, whenEn(iso), { hi: whenHi(iso, ctx.now), hinglish: whenHinglish(iso, ctx.now) });
   const trip = f.tripId ? (ctx.activeTrips.find((t) => t.id === f.tripId) ?? null) : null;
-  const tripRow = (t: Trip) => row("tripId", "Order", "ऑर्डर", `${look.tripLabel(t).en} · ${look.material(t.materialId).name} ${tons(t.quantityTons)} t`);
-  const truckRow = (id: string) => row("truckId", "Truck", "गाड़ी", look.truck(id).display);
+  const tripRow = (t: Trip) => row("tripId", `${look.tripLabel(t).en} · ${look.material(t.materialId).name} ${tons(t.quantityTons)} t`);
+  const truckRow = (id: string) => row("truckId", look.truck(id).display);
   const driverRow = (id: string) => {
     const d = look.driver(id);
-    row("driverId", "Driver", "ड्राइवर", `${d.name} (${d.phone})`);
+    row("driverId", `${d.name} (${d.phone})`);
   };
 
   switch (p.intent) {
@@ -309,35 +350,41 @@ function buildCard(db: Db, p: ParsedCommand, ctx: ParseContext, pendingId: strin
       const s = look.site(f.siteId);
       const m = look.material(f.materialId);
       const qty = f.quantityTons!;
-      row("customerId", "Customer", "ग्राहक", c.name);
-      row("siteId", "Site", "साइट", `${s.name} — ${s.address}`);
-      row("materialId", "Material", "माल", m.name);
-      row("quantityTons", "Quantity", "मात्रा", `${tons(qty)} ton`);
-      if (f.expectedAt) row("expectedAt", "Expected by", "कब तक", `${whenEn(f.expectedAt)} (${whenHi(f.expectedAt, ctx.now)})`);
+      row("customerId", c.name);
+      row("siteId", `${s.name} — ${s.address}`);
+      row("materialId", m.name);
+      row("quantityTons", `${tons(qty)} ton`);
+      if (f.expectedAt) whenRow("expectedAt", f.expectedAt);
       const order = { customerId: c.id, siteId: s.id, materialId: m.id, quantityTons: qty, expectedAt: f.expectedAt ?? null };
       planned = planOrder(look, order, ctx.now);
       stageAfter = "ORDERED";
-      titleHi = `नया ऑर्डर: ${c.nameHi} — ${s.nameHi}, ${m.nameHi} ${tons(qty)} टन`;
-      titleEn = `New order: ${c.name} — ${s.name}, ${m.name} ${tons(qty)} t`;
+      title.hi = `नया ऑर्डर: ${c.nameHi} — ${s.nameHi}, ${m.nameHi} ${tons(qty)} टन`;
+      title.en = `New order: ${c.name} — ${s.name}, ${m.name} ${tons(qty)} t`;
+      title.hinglish = `Naya order: ${c.name} — ${s.name}, ${m.name} ${tons(qty)} ton`;
       if ((p.alsoIntents ?? []).includes("ASSIGN_TRUCK") && f.truckId && f.driverId) {
         truckRow(f.truckId);
         driverRow(f.driverId);
         planned = [...planned, ...planLoading(look, { ...order, truckId: f.truckId, driverId: f.driverId })];
         stageAfter = "LOADING";
-        titleHi += ` · ${look.truck(f.truckId).display} लोड पर`;
-        titleEn += ` · loading on ${look.truck(f.truckId).display}`;
+        const truck = look.truck(f.truckId).display;
+        title.hi += ` · ${truck} लोड पर`;
+        title.en += ` · loading on ${truck}`;
+        title.hinglish += ` · ${truck} pe loading`;
       }
       break;
     }
     case "ASSIGN_TRUCK": {
       const t = trip!;
+      const truck = look.truck(f.truckId).display;
+      const d = look.driver(f.driverId);
       tripRow(t);
       truckRow(f.truckId!);
       driverRow(f.driverId!);
       planned = planLoading(look, { ...t, truckId: f.truckId!, driverId: f.driverId! });
       stageAfter = "LOADING";
-      titleHi = `लोडिंग: ${look.truck(f.truckId).display} — ${look.driver(f.driverId).nameHi} (${look.tripLabel(t).hi})`;
-      titleEn = `Loading: ${look.truck(f.truckId).display} — ${look.driver(f.driverId).name} (${look.tripLabel(t).en})`;
+      title.hi = `लोडिंग: ${truck} — ${d.nameHi} (${look.tripLabel(t).hi})`;
+      title.en = `Loading: ${truck} — ${d.name} (${look.tripLabel(t).en})`;
+      title.hinglish = `Loading: ${truck} — ${d.name} chalayega (${look.tripLabel(t).en})`;
       break;
     }
     case "CREATE_BILL": {
@@ -354,56 +401,78 @@ function buildCard(db: Db, p: ParsedCommand, ctx: ParseContext, pendingId: strin
       });
       tripRow(t);
       if (f.truckId) truckRow(f.truckId);
-      row("quantityTons", "Quantity", "मात्रा", `${tons(qty)} ton`);
-      row("ratePerTon", "Rate", "रेट", `${formatRupees(rate)} / ton`);
-      row("taxableValue", "Taxable value", "कर योग्य राशि", formatRupees(a.taxableValue));
-      if (a.interState) row("igst", "IGST 5%", "IGST 5%", formatRupees(a.igst));
+      row("quantityTons", `${tons(qty)} ton`);
+      row("ratePerTon", `${formatRupees(rate)} / ton`);
+      row("taxableValue", formatRupees(a.taxableValue));
+      if (a.interState) row("igst", formatRupees(a.igst));
       else {
-        row("cgst", "CGST 2.5%", "CGST 2.5%", formatRupees(a.cgst));
-        row("sgst", "SGST 2.5%", "SGST 2.5%", formatRupees(a.sgst));
+        row("cgst", formatRupees(a.cgst));
+        row("sgst", formatRupees(a.sgst));
       }
-      row("roundOff", "Round off", "राउंड ऑफ़", `${a.roundOff >= 0 ? "+" : "−"}${formatRupees(Math.abs(a.roundOff))}`);
-      row("total", "Total", "कुल", formatRupees(a.total, 0));
-      if (Math.abs(qty - t.quantityTons) > 1e-9) warnings.push(`Bill quantity ${tons(qty)} t differs from the order (${tons(t.quantityTons)} t)`);
-      if (needsEwayBill(a.total)) warnings.push("E-way bill needed (value above ₹50,000) — confirm with your accountant");
-      if (a.interState) warnings.push(`Inter-state supply (site in state ${site.stateCode}) — IGST applies`);
-      if (billsForTrip(db, t.id).some((b) => b.status === "DRAFT")) warnings.push("The existing draft bill for this trip will be replaced");
+      row("roundOff", `${a.roundOff >= 0 ? "+" : "−"}${formatRupees(Math.abs(a.roundOff))}`);
+      row("total", formatRupees(a.total, 0));
+      if (Math.abs(qty - t.quantityTons) > 1e-9) {
+        warnings.push({
+          en: `Bill quantity ${tons(qty)} t differs from the order (${tons(t.quantityTons)} t)`,
+          hi: `बिल में ${tons(qty)} टन है, ऑर्डर ${tons(t.quantityTons)} टन का था`,
+          hinglish: `Bill mein ${tons(qty)} ton hai, order ${tons(t.quantityTons)} ton ka tha`,
+        });
+      }
+      if (needsEwayBill(a.total)) warnings.push(EWAY_WARNING);
+      if (a.interState) {
+        warnings.push({
+          en: `Inter-state supply (site in state ${site.stateCode}) — IGST applies`,
+          hi: `दूसरे राज्य में सप्लाई (साइट राज्य ${site.stateCode}) — IGST लगेगा`,
+          hinglish: `Doosre state mein supply (site state ${site.stateCode}) — IGST lagega`,
+        });
+      }
+      if (billsForTrip(db, t.id).some((b) => b.status === "DRAFT")) {
+        warnings.push({
+          en: "The existing draft bill for this trip will be replaced",
+          hi: "इस ट्रिप का पुराना ड्राफ्ट बिल बदल दिया जाएगा",
+          hinglish: "Is trip ka purana draft bill badal diya jayega",
+        });
+      }
       stageAfter = "BILL_PENDING";
-      titleHi = `ड्राफ्ट बिल: ${look.tripLabel(t).hi} — ${formatRupees(a.total, 0)}`;
-      titleEn = `Draft bill: ${look.tripLabel(t).en} — ${formatRupees(a.total, 0)}`;
+      title.hi = `ड्राफ्ट बिल: ${look.tripLabel(t).hi} — ${formatRupees(a.total, 0)}`;
+      title.en = `Draft bill: ${look.tripLabel(t).en} — ${formatRupees(a.total, 0)}`;
+      title.hinglish = `Draft bill: ${look.tripLabel(t).en} — ${formatRupees(a.total, 0)}`;
       break;
     }
     case "APPROVE_BILL": {
       const t = trip!;
       const draft = billsForTrip(db, t.id).find((b) => b.status === "DRAFT")!;
       tripRow(t);
-      row("quantityTons", "Quantity", "मात्रा", `${tons(draft.quantityTons)} ton`);
-      row("ratePerTon", "Rate", "रेट", `${formatRupees(draft.ratePerTon)} / ton`);
-      row("total", "Total", "कुल", formatRupees(draft.total, 0));
-      row("invoiceNumber", "Invoice number", "बिल नंबर", "Assigned on approval");
+      row("quantityTons", `${tons(draft.quantityTons)} ton`);
+      row("ratePerTon", `${formatRupees(draft.ratePerTon)} / ton`);
+      row("total", formatRupees(draft.total, 0));
+      row("invoiceNumber", "Assigned on approval", { hi: "अप्रूव होने पर मिलेगा", hinglish: "Approve hone par milega" });
       planned = planBill(look, { billId: draft.id, customerId: t.customerId, invoiceNumber: null, total: draft.total });
-      if (needsEwayBill(draft.total)) warnings.push("E-way bill needed (value above ₹50,000) — confirm with your accountant");
+      if (needsEwayBill(draft.total)) warnings.push(EWAY_WARNING);
       stageAfter = "BILLED";
-      titleHi = `बिल अप्रूव: ${look.tripLabel(t).hi}`;
-      titleEn = `Approve bill: ${look.tripLabel(t).en}`;
+      title.hi = `बिल अप्रूव: ${look.tripLabel(t).hi}`;
+      title.en = `Approve bill: ${look.tripLabel(t).en}`;
+      title.hinglish = `Bill pass karo: ${look.tripLabel(t).en}`;
       break;
     }
     case "DISPATCH": {
       const t = trip!;
       const route = look.route(look.site(t.siteId).routeId);
       const eta = route ? new Date(Date.parse(ctx.now) + demoMinutesToMs(route.totalMinutes)).toISOString() : null;
+      const truck = look.truck(t.truckId).display;
       tripRow(t);
       if (t.truckId) truckRow(t.truckId);
       if (t.driverId) driverRow(t.driverId);
-      if (eta) row("eta", "ETA", "पहुँचने का समय", `${whenEn(eta)} (${whenHi(eta, ctx.now)})`);
+      if (eta) whenRow("eta", eta);
       planned = planDispatch(look, { ...t, eta }, ctx.now);
       stageAfter = "IN_TRANSIT";
-      titleHi = `रवाना: ${look.truck(t.truckId).display} → ${look.tripLabel(t).hi}`;
-      titleEn = `Dispatch: ${look.truck(t.truckId).display} → ${look.tripLabel(t).en}`;
+      title.hi = `रवाना: ${truck} → ${look.tripLabel(t).hi}`;
+      title.en = `Dispatch: ${truck} → ${look.tripLabel(t).en}`;
+      title.hinglish = `Ravana: ${truck} → ${look.tripLabel(t).en}`;
       break;
     }
     default:
-      throw new AppError("VALIDATION_ERROR", `Unsupported command: ${p.intent}`, "यह कमांड अभी नहीं चलती");
+      throw new AppError("VALIDATION_ERROR", `Unsupported command: ${p.intent}`, { hi: "यह कमांड अभी नहीं चलती", hinglish: "Yeh command abhi nahi chalti" });
   }
 
   const corrections = (p.matches ?? []).filter((m) => !m.exact).map((m) => `आपने '${m.heard}' कहा → ${m.resolvedName}`);
@@ -411,11 +480,13 @@ function buildCard(db: Db, p: ParsedCommand, ctx: ParseContext, pendingId: strin
     pendingId,
     intent: p.intent,
     alsoIntents: p.alsoIntents ?? [],
-    titleHi,
-    titleEn,
+    titleHi: title.hi,
+    titleEn: title.en,
+    titleHinglish: title.hinglish,
     fields: rows,
     messages: planned.map((x) => toPlannedMessage(x)),
-    warnings,
+    warnings: warnings.map((w) => w.en),
+    warningsI18n: warnings,
     corrections,
     stageAfter,
     heard: p.heard,
@@ -425,29 +496,35 @@ function buildCard(db: Db, p: ParsedCommand, ctx: ParseContext, pendingId: strin
 
 // ── STATUS_QUERY: answered immediately ───────────────────────────────────────
 
-function statusText(t: Trip, look: Lookup, now: string): { hi: string; en: string } {
+function statusText(t: Trip, look: Lookup, now: string): LocalizedText {
   const truck = look.findTruck(t.truckId)?.display ?? "गाड़ी";
+  const truckRoman = look.findTruck(t.truckId)?.display ?? "Gaadi";
   const label = look.tripLabel(t);
   switch (t.stage) {
     case "ORDERED":
-      return { hi: `${label.hi} का ऑर्डर लगा है, अभी गाड़ी तय नहीं हुई।`, en: `${label.en}: ordered, no truck assigned yet.` };
+      return { hi: `${label.hi} का ऑर्डर लगा है, अभी गाड़ी तय नहीं हुई।`, en: `${label.en}: ordered, no truck assigned yet.`, hinglish: `${label.en} ka order laga hai, abhi gaadi tay nahi hui.` };
     case "LOADING":
-      return { hi: `${truck} पर माल लोड हो रहा है (${label.hi})।`, en: `${truck} is loading for ${label.en}.` };
+      return { hi: `${truck} पर माल लोड हो रहा है (${label.hi})।`, en: `${truck} is loading for ${label.en}.`, hinglish: `${truckRoman} par maal load ho raha hai (${label.en}).` };
     case "BILL_PENDING":
-      return { hi: `${truck} लोड है, बिल अप्रूव होना बाकी है।`, en: `${truck} is loaded; the bill is awaiting approval.` };
+      return { hi: `${truck} लोड है, बिल अप्रूव होना बाकी है।`, en: `${truck} is loaded; the bill is awaiting approval.`, hinglish: `${truckRoman} load hai, bill approve hona baaki hai.` };
     case "BILLED":
-      return { hi: `${truck} का बिल बन गया है, गाड़ी निकलना बाकी है।`, en: `${truck} is billed and ready to leave.` };
+      return { hi: `${truck} का बिल बन गया है, गाड़ी निकलना बाकी है।`, en: `${truck} is billed and ready to leave.`, hinglish: `${truckRoman} ka bill ban gaya hai, gaadi nikalna baaki hai.` };
     case "IN_TRANSIT": {
       const at = t.lastLocation ?? "प्लांट";
+      const atRoman = t.lastLocation ?? "plant";
       const eta = t.eta ? ` पहुँचने का समय ${whenHi(t.eta, now)}।` : "";
-      return { hi: `${truck} रास्ते में है, अभी ${at} के पास।${eta}`, en: `${truck} is on the way, last seen at ${at}.${t.eta ? ` ETA ${whenEn(t.eta)}.` : ""}` };
+      return {
+        hi: `${truck} रास्ते में है, अभी ${at} के पास।${eta}`,
+        en: `${truck} is on the way, last seen at ${atRoman}.${t.eta ? ` ETA ${whenEn(t.eta)}.` : ""}`,
+        hinglish: `${truckRoman} raste mein hai, abhi ${atRoman} ke paas.${t.eta ? ` ${whenHinglish(t.eta, now)} tak pahunchegi.` : ""}`,
+      };
     }
     case "AT_WEIGHBRIDGE":
-      return { hi: `${truck} कांटे पर है (${label.hi})।`, en: `${truck} is at the weighbridge near ${label.en}.` };
+      return { hi: `${truck} कांटे पर है (${label.hi})।`, en: `${truck} is at the weighbridge near ${label.en}.`, hinglish: `${truckRoman} kaante par hai (${label.en}).` };
     case "WEIGHED":
-      return { hi: `${truck} की तौल हो गई, माल उतर रहा है।`, en: `${truck} has been weighed; unloading at ${label.en}.` };
+      return { hi: `${truck} की तौल हो गई, माल उतर रहा है।`, en: `${truck} has been weighed; unloading at ${label.en}.`, hinglish: `${truckRoman} ki taul ho gayi, maal utar raha hai.` };
     default:
-      return { hi: `${truck}: ${t.stage}`, en: `${truck}: ${t.stage}` };
+      return { hi: `${truck}: ${t.stage}`, en: `${truckRoman}: ${t.stage}`, hinglish: `${truckRoman}: ${t.stage}` };
   }
 }
 
@@ -455,25 +532,29 @@ function answerStatus(db: Db, ctx: ParseContext, parsed: ParsedCommand, text: st
   const look = makeLookup(ctx.catalog);
   const p = enrich(parsed, ctx);
   const trip = p.fields.tripId ? (ctx.activeTrips.find((t) => t.id === p.fields.tripId) ?? null) : null;
-  let answer: { hi: string; en: string };
+  let answer: LocalizedText;
   if (trip) answer = statusText(trip, look, ctx.now);
   else if (p.candidates?.truckId?.length) {
     const list = p.candidates.truckId.map((id) => look.truck(id).display);
-    answer = { hi: `कौन सी गाड़ी? ${list.join(" या ")}`, en: `Which truck? ${list.join(" or ")}` };
+    answer = { hi: `कौन सी गाड़ी? ${list.join(" या ")}`, en: `Which truck? ${list.join(" or ")}`, hinglish: `Kaun si gaadi? ${list.join(" ya ")}` };
   } else if (p.fields.truckId) {
     const t = look.truck(p.fields.truckId).display;
-    answer = { hi: `${t} अभी किसी ट्रिप पर नहीं है।`, en: `${t} is not on any trip right now.` };
+    answer = { hi: `${t} अभी किसी ट्रिप पर नहीं है।`, en: `${t} is not on any trip right now.`, hinglish: `${t} abhi kisi trip par nahi hai.` };
   } else if (p.fields.driverId) {
     const d = look.driver(p.fields.driverId);
-    answer = { hi: `${d.nameHi} अभी किसी ट्रिप पर नहीं हैं।`, en: `${d.name} is not on any trip right now.` };
+    answer = { hi: `${d.nameHi} अभी किसी ट्रिप पर नहीं हैं।`, en: `${d.name} is not on any trip right now.`, hinglish: `${d.name} abhi kisi trip par nahi hain.` };
   } else if (p.candidates?.driverId?.length) {
     const list = p.candidates.driverId.map((id) => look.driver(id));
-    answer = { hi: `${list.map((d) => d.nameHi).join(" या ")}?`, en: `${list.map((d) => d.name).join(" or ")}?` };
-  } else answer = { hi: "कौन सी गाड़ी?", en: "Which truck?" };
+    answer = {
+      hi: `${list.map((d) => d.nameHi).join(" या ")}?`,
+      en: `${list.map((d) => d.name).join(" or ")}?`,
+      hinglish: `${list.map((d) => d.name).join(" ya ")}?`,
+    };
+  } else answer = { hi: "कौन सी गाड़ी?", en: "Which truck?", hinglish: "Kaun si gaadi?" };
 
   // Query log only: a DONE row, no card, no side effects.
   savePending(db, { id: newId("pc"), transcript: text, source: "OWNER", parsed: p, missingFields: [], clarification: null, status: "DONE", createdAt: ctx.now, card: null });
-  return { kind: "INFO", textHi: answer.hi, textEn: answer.en, tripId: trip?.id ?? null, heard: p.heard };
+  return { kind: "INFO", textHi: answer.hi, textEn: answer.en, textHinglish: answer.hinglish, tripId: trip?.id ?? null, heard: p.heard };
 }
 
 // ── POST /api/command/[id]/confirm and /cancel ───────────────────────────────
@@ -490,7 +571,7 @@ export function confirmPending(db: Db, id: string, body: ConfirmBody = {}, now: 
       throw new AppError(
         "PENDING_NOT_ACTIVE",
         p.status === "CANCELLED" ? "This command was cancelled" : "This command is not waiting for confirmation",
-        p.status === "CANCELLED" ? "यह कमांड रद्द हो चुकी है" : "यह कमांड पुष्टि के लिए नहीं है",
+        p.status === "CANCELLED" ? { hi: "यह कमांड रद्द हो चुकी है", hinglish: "Yeh command radd ho chuki hai" } : { hi: "यह कमांड पुष्टि के लिए नहीं है", hinglish: "Yeh command confirm ke liye nahi hai" },
         { status: p.status },
       );
     }
@@ -506,7 +587,7 @@ function execute(db: Db, p: ParsedCommand, skip: ReadonlySet<string>, now: strin
   const tx = makeTx(db, now);
   const f = p.fields;
   const need = <T>(v: T | undefined, name: string): T => {
-    if (v === undefined || v === null) throw new AppError("VALIDATION_ERROR", `Missing ${name}`, "जानकारी अधूरी है", { field: name });
+    if (v === undefined || v === null) throw new AppError("VALIDATION_ERROR", `Missing ${name}`, { hi: "जानकारी अधूरी है", hinglish: "Jaankari adhoori hai" }, { field: name });
     return v;
   };
   switch (p.intent) {
@@ -519,34 +600,34 @@ function execute(db: Db, p: ParsedCommand, skip: ReadonlySet<string>, now: strin
       );
       if ((p.alsoIntents ?? []).includes("ASSIGN_TRUCK")) {
         assignTruck(tx, trip.id, need(f.truckId, "truckId"), need(f.driverId, "driverId"), "OWNER", skip);
-        return toResult(tx, "ऑर्डर बन गया और गाड़ी लोडिंग पर है", "Order created and truck sent for loading");
+        return toResult(tx, "ऑर्डर बन गया और गाड़ी लोडिंग पर है", "Order created and truck sent for loading", "Order ban gaya, gaadi loading par hai");
       }
-      return toResult(tx, "ऑर्डर बन गया", "Order created");
+      return toResult(tx, "ऑर्डर बन गया", "Order created", "Order ban gaya");
     }
     case "ASSIGN_TRUCK":
       assignTruck(tx, need(f.tripId, "tripId"), need(f.truckId, "truckId"), need(f.driverId, "driverId"), "OWNER", skip);
-      return toResult(tx, "गाड़ी लोडिंग पर है", "Truck sent for loading");
+      return toResult(tx, "गाड़ी लोडिंग पर है", "Truck sent for loading", "Gaadi loading par hai");
     case "CREATE_BILL":
       createDraftBill(tx, need(f.tripId, "tripId"), need(f.quantityTons, "quantityTons"), need(f.ratePerTon, "ratePerTon"), "OWNER");
-      return toResult(tx, "ड्राफ्ट बिल बन गया — अप्रूव होना बाकी है", "Draft bill created — awaiting approval");
+      return toResult(tx, "ड्राफ्ट बिल बन गया — अप्रूव होना बाकी है", "Draft bill created — awaiting approval", "Draft bill ban gaya — approve hona baaki hai");
     case "APPROVE_BILL": {
       const draft = billsForTrip(db, need(f.tripId, "tripId")).find((b) => b.status === "DRAFT");
-      if (!draft) throw new AppError("NOT_FOUND", "No draft bill for this truck", "इस गाड़ी का कोई ड्राफ्ट बिल नहीं है");
+      if (!draft) throw new AppError("NOT_FOUND", "No draft bill for this truck", { hi: "इस गाड़ी का कोई ड्राफ्ट बिल नहीं है", hinglish: "Is gaadi ka koi draft bill nahi hai" });
       approveBill(tx, draft.id, "OWNER", skip);
-      return toResult(tx, "बिल अप्रूव हो गया", "Bill approved");
+      return toResult(tx, "बिल अप्रूव हो गया", "Bill approved", "Bill approve ho gaya");
     }
     case "DISPATCH":
       dispatchTrip(tx, need(f.tripId, "tripId"), "OWNER", skip);
-      return toResult(tx, "गाड़ी रवाना हो गई", "Truck dispatched");
+      return toResult(tx, "गाड़ी रवाना हो गई", "Truck dispatched", "Gaadi ravana ho gayi");
     default:
-      throw new AppError("VALIDATION_ERROR", `Unsupported command: ${p.intent}`, "यह कमांड अभी नहीं चलती");
+      throw new AppError("VALIDATION_ERROR", `Unsupported command: ${p.intent}`, { hi: "यह कमांड अभी नहीं चलती", hinglish: "Yeh command abhi nahi chalti" });
   }
 }
 
 export function cancelPending(db: Db, id: string): CancelResult {
   return db.transaction((): CancelResult => {
     const p = requirePending(db, id);
-    if (p.status === "DONE") throw new AppError("PENDING_NOT_ACTIVE", "Already confirmed; it cannot be cancelled", "यह पहले ही हो चुका है", { status: p.status });
+    if (p.status === "DONE") throw new AppError("PENDING_NOT_ACTIVE", "Already confirmed; it cannot be cancelled", { hi: "यह पहले ही हो चुका है", hinglish: "Yeh pehle hi ho chuka hai" }, { status: p.status });
     if (p.status !== "CANCELLED") setPendingStatus(db, id, "CANCELLED");
     return { pending: { ...p, status: "CANCELLED" } };
   })();

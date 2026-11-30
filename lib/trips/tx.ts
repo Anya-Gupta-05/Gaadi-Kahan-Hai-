@@ -52,14 +52,14 @@ export function txSend(
   }
   const message = recordMessage(
     tx.db,
-    { tripId: opts.tripId, contactRole: opts.to.contactRole, contactId: opts.to.contactId, text: opts.msg.text, textLang: opts.msg.textLang, kind: opts.msg.kind, documentUrl: opts.msg.documentUrl ?? null },
+    { tripId: opts.tripId, contactRole: opts.to.contactRole, contactId: opts.to.contactId, text: opts.msg.text, textLang: opts.msg.textLang, kind: opts.msg.kind, documentUrl: opts.msg.documentUrl ?? null, textEn: opts.msg.textEn ?? null, textHinglish: opts.msg.textHinglish ?? null },
     tx.now,
   );
   tx.out.messages.push(message);
   return message;
 }
 
-export function toResult(tx: Tx, noticeHi: string, noticeEn: string): ExecutionResult {
+export function toResult(tx: Tx, noticeHi: string, noticeEn: string, noticeHinglish: string = noticeEn): ExecutionResult {
   const trips = [...tx.out.trips.values()];
   return {
     trips,
@@ -68,6 +68,7 @@ export function toResult(tx: Tx, noticeHi: string, noticeEn: string): ExecutionR
     events: tx.out.events,
     noticeHi,
     noticeEn,
+    noticeHinglish,
     stage: trips.length ? trips[trips.length - 1].stage : null,
   };
 }

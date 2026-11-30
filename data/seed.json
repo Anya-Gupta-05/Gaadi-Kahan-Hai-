@@ -259,6 +259,18 @@
         "महेश"
       ],
       "phone": "+91 90000 00054"
+    },
+    {
+      "id": "drv_5",
+      "name": "Gopal Meena",
+      "nameHi": "गोपाल मीणा",
+      "aliases": [
+        "Gopal Meena",
+        "Gopal",
+        "गोपाल मीणा",
+        "गोपाल"
+      ],
+      "phone": "+91 90000 00055"
     }
   ],
   "trucks": [
@@ -293,6 +305,14 @@
       "rto": "MP13",
       "last4": "7788",
       "defaultDriverId": "drv_3"
+    },
+    {
+      "id": "trk_5",
+      "regNumber": "MP04HE1122",
+      "display": "MP 04 HE 1122",
+      "rto": "MP04",
+      "last4": "1122",
+      "defaultDriverId": "drv_5"
     }
   ],
   "materials": [

@@ -6,27 +6,28 @@ import { postJson } from "@/lib/client/api";
 import { fmtDateTime } from "@/lib/client/format";
 import { usePollingState } from "@/lib/client/StateProvider";
 import { speak } from "@/lib/client/tts";
-import type { CancelResult, CommandResult, ExecutionResult, PendingCommand } from "@/lib/types";
+import { useLang } from "@/lib/i18n";
+import type { CancelResult, CommandResult, ExecutionResult, LocalizedText, PendingCommand, TripView } from "@/lib/types";
 import { CommandBox } from "./CommandBox";
 import { ClarificationView, ConfirmationView } from "./PendingArea";
+import { NextStepHint, nextStep, StepStrip } from "./StepGuide";
+import { Icon } from "./ui/Icon";
+import { Plate } from "./ui/Plate";
+import { StageBadge, StepBars } from "./ui/Stage";
 import { WisprHelp } from "./WisprHelp";
 
-/** Demo commands from CLAUDE.md section 18, steps 1–4. Chips fill the box; they never submit. */
-const EXAMPLES = [
-  "Sharma ji ka order, Kolar wali site, 70 mm gitti 30 ton, kal subah tak",
-  "MP 20 3333 pe load karo, Ramesh chalayega",
-  "MP 20 3333, 70 mm, 30 ton, 61 rupaye",
-  "MP 20 3333 nikal gayi",
-];
-
+/** Result banner. Text is kept in every language so a language switch updates it too. */
 type Notice =
-  | { kind: "info"; hi: string; en: string }
-  | { kind: "done"; hi: string; en: string; sent: number }
-  | { kind: "blocked"; hi: string; en: string; heard?: string }
-  | { kind: "noise"; hi: string; en: string; heard: string };
+  | { kind: "info"; text: LocalizedText }
+  | { kind: "done"; text: LocalizedText; sent: number }
+  | { kind: "blocked"; text: LocalizedText; heard?: string }
+  | { kind: "noise"; text: LocalizedText; heard: string };
+
+const L = (hi: string, en: string, hinglish?: string | null): LocalizedText => ({ hi, en, hinglish: hinglish ?? en });
 
 export function OwnerConsole() {
   const { data, refresh } = usePollingState();
+  const { t, lang } = useLang();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -44,9 +45,13 @@ export function OwnerConsole() {
   const skipped = new Set(
     selection && selection.cardKey === cardKey ? selection.skipped : (card?.messages.filter((m) => !m.selected).map((m) => m.key) ?? []),
   );
+  const next = nextStep(data?.trips ?? []);
 
-  async function settle(next: PendingCommand | null | undefined) {
-    setOptimistic(next);
+  /** Spoken in the UI language: Hindi voice for Hinglish and Hindi (Roman Hindi sounds wrong in a Hindi voice). */
+  const say = (hi: string, en: string) => speak(lang === "en" ? en : hi);
+
+  async function settle(nextPending: PendingCommand | null | undefined) {
+    setOptimistic(nextPending);
     await refresh();
     setOptimistic(undefined);
   }
@@ -54,15 +59,15 @@ export function OwnerConsole() {
   async function confirm(pendingId: string) {
     setConfirming(true);
     const res = await postJson<ExecutionResult>(`/api/command/${pendingId}/confirm`, { skipMessages: [...skipped] });
-    if (res.ok) setNotice({ kind: "done", hi: res.data.noticeHi, en: res.data.noticeEn, sent: res.data.messages.length });
-    else setNotice({ kind: "blocked", hi: res.error.messageHi ?? res.error.message, en: res.error.message });
+    if (res.ok) setNotice({ kind: "done", text: L(res.data.noticeHi, res.data.noticeEn, res.data.noticeHinglish), sent: res.data.messages.length });
+    else setNotice({ kind: "blocked", text: L(res.error.messageHi ?? res.error.message, res.error.message, res.error.messageHinglish) });
     await settle(res.ok ? null : undefined);
     setConfirming(false);
   }
 
   async function cancel(pendingId: string) {
     const res = await postJson<CancelResult>(`/api/command/${pendingId}/cancel`);
-    if (res.ok) setNotice({ kind: "info", hi: "कमांड रद्द कर दी", en: "Cancelled" });
+    if (res.ok) setNotice({ kind: "info", text: L("कमांड रद्द कर दी", "Command cancelled", "Command radd kar di") });
     await settle(res.ok ? null : undefined);
   }
 
@@ -71,7 +76,7 @@ export function OwnerConsole() {
     setNotice(null);
     const res = await postJson<CommandResult>("/api/command", { text: input, source: "OWNER" });
     if (!res.ok) {
-      setNotice({ kind: "blocked", hi: res.error.messageHi ?? res.error.message, en: res.error.message });
+      setNotice({ kind: "blocked", text: L(res.error.messageHi ?? res.error.message, res.error.message, res.error.messageHinglish) });
       setBusy(false);
       return;
     }
@@ -82,7 +87,7 @@ export function OwnerConsole() {
         await settle(r.pending);
         break;
       case "CLARIFICATION":
-        speak(r.clarification.questionHi);
+        say(r.clarification.questionHi, r.clarification.questionEn);
         await settle(r.pending);
         break;
       case "CONFIRM_PENDING":
@@ -92,17 +97,17 @@ export function OwnerConsole() {
         await cancel(r.pendingId);
         break;
       case "INFO":
-        setNotice({ kind: "info", hi: r.textHi, en: r.textEn });
-        speak(r.textHi);
+        setNotice({ kind: "info", text: L(r.textHi, r.textEn, r.textHinglish) });
+        say(r.textHi, r.textEn);
         await refresh();
         break;
       case "BLOCKED":
-        setNotice({ kind: "blocked", hi: r.messageHi, en: r.messageEn, heard: r.heard });
+        setNotice({ kind: "blocked", text: L(r.messageHi, r.messageEn, r.messageHinglish), heard: r.heard });
         clear = false; // let the owner fix the words and resend
         await refresh();
         break;
       case "NO_ACTION":
-        setNotice({ kind: "noise", hi: r.messageHi, en: r.messageEn, heard: r.heard });
+        setNotice({ kind: "noise", text: L(r.messageHi, r.messageEn, r.messageHinglish), heard: r.heard });
         clear = false;
         break;
     }
@@ -120,28 +125,38 @@ export function OwnerConsole() {
   }
 
   const toggle = (key: string) => {
-    const next = new Set(skipped);
-    if (next.has(key)) next.delete(key);
-    else next.add(key);
-    setSelection({ cardKey, skipped: [...next] });
+    const nextSet = new Set(skipped);
+    if (nextSet.has(key)) nextSet.delete(key);
+    else nextSet.add(key);
+    setSelection({ cardKey, skipped: [...nextSet] });
+  };
+
+  const fill = (example: string) => {
+    setText(example);
+    box.current?.focus();
   };
 
   return (
     <div className="flex flex-col gap-4">
-      <CommandBox
-        id="command"
-        label="बोलिए या लिखिए — Speak with Wispr Flow, or type"
-        value={text}
-        onChange={setText}
-        onSubmit={submit}
-        busy={busy}
-        autoFocus
-        rows={3}
-        placeholder="e.g. Sharma ji ka order, Kolar wali site, 70 mm gitti 30 ton, kal subah tak"
-        textareaRef={box}
-      />
+      <StepStrip current={next.step} />
 
-      {notice && <NoticeView notice={notice} onClose={() => setNotice(null)} />}
+      <div className="rounded-2xl border border-line border-t-4 border-t-road bg-card p-4 shadow-sm sm:p-5">
+        <CommandBox
+          id="command"
+          label={t("cmd.label")}
+          hint={t("cmd.labelHint")}
+          value={text}
+          onChange={setText}
+          onSubmit={submit}
+          busy={busy}
+          autoFocus
+          rows={3}
+          placeholder={t("cmd.placeholder")}
+          textareaRef={box}
+        />
+      </div>
+
+      {notice && <NoticeView notice={notice} onClose={() => setNotice(null)} onSpeak={() => say(notice.text.hi, notice.text.en)} />}
 
       {clarification && pending && <ClarificationView clarification={clarification} onAnswer={submit} busy={busy} />}
       {card && pending && (
@@ -156,83 +171,116 @@ export function OwnerConsole() {
         />
       )}
 
-      <div className="flex flex-col gap-2">
-        <p className="text-sm font-semibold text-stone-600">Try these · ये आज़माइए (tap to fill the box)</p>
-        <div className="flex flex-wrap gap-2">
-          {EXAMPLES.map((e, i) => (
-            <button
-              key={e}
-              type="button"
-              onClick={() => {
-                setText(e);
-                box.current?.focus();
-              }}
-              className="min-h-11 rounded-full border border-emerald-700 bg-emerald-50 px-4 text-left text-emerald-900"
-            >
-              <span className="mr-1 font-bold">{i + 1}.</span>
-              {e}
-            </button>
-          ))}
-        </div>
-      </div>
+      {!pending && <NextStepHint next={next} onUse={fill} />}
 
+      <ActiveTrips trips={data?.trips ?? null} />
       <WisprHelp />
-
-      <section aria-labelledby="alerts-h" className="rounded-xl border border-stone-300 bg-white p-4">
-        <h2 id="alerts-h" className="text-lg font-bold">
-          अलर्ट · Alerts
-        </h2>
-        {!data ? (
-          <p className="text-stone-500">Loading…</p>
-        ) : data.alerts.length === 0 ? (
-          <p className="text-stone-500">No alerts yet · अभी कोई अलर्ट नहीं</p>
-        ) : (
-          <ul className="mt-2 divide-y divide-stone-200">
-            {data.alerts.map((a) => (
-              <li key={a.id} className="flex flex-col gap-1 py-2 sm:flex-row sm:items-baseline sm:gap-3">
-                <span className="shrink-0 text-sm text-stone-500">{fmtDateTime(a.createdAt)}</span>
-                <span className="flex-1">{a.text}</span>
-                {a.tripId && (
-                  <Link href={`/track?trip=${a.tripId}`} className="shrink-0 text-sm text-emerald-800 underline">
-                    View trip
-                  </Link>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
     </div>
   );
 }
 
-function NoticeView({ notice, onClose }: { notice: Notice; onClose: () => void }) {
+function NoticeView({ notice: n, onClose, onSpeak }: { notice: Notice; onClose: () => void; onSpeak: () => void }) {
+  const { t, pick } = useLang();
   const style = {
-    info: "border-sky-300 bg-sky-50",
-    done: "border-emerald-400 bg-emerald-50",
-    blocked: "border-red-300 bg-red-50",
-    noise: "border-amber-400 bg-amber-50",
-  }[notice.kind];
+    info: "border-plate-blue bg-[#eef3fb]",
+    done: "border-road bg-road-tint",
+    blocked: "border-danger bg-danger-tint",
+    noise: "border-truck bg-truck-tint",
+  }[n.kind];
+  const icon = n.kind === "done" ? "check" : n.kind === "info" ? "speaker" : "alert";
   return (
     <div role="status" aria-live="polite" className={`flex items-start gap-3 rounded-2xl border-2 p-4 ${style}`}>
-      <div className="flex-1">
-        <p className="text-xl font-bold">{notice.hi}</p>
-        <p className="text-stone-700">{notice.en}</p>
-        {notice.kind === "done" && <p className="text-sm text-stone-600">{notice.sent} message(s) sent · मैसेज भेजे गए</p>}
-        {"heard" in notice && notice.heard !== undefined && (
-          <p className="mt-1 text-sm text-stone-600">
-            सुना गया · Heard: <q>{notice.heard || "(nothing)"}</q>
+      <Icon name={icon} className="mt-1 h-6 w-6 shrink-0" />
+      <div className="min-w-0 flex-1">
+        <p className="font-display text-xl leading-snug font-bold">{pick(n.text.hi, n.text.en, n.text.hinglish)}</p>
+        {n.kind === "done" && <p className="text-muted">{t("notice.sent", { n: n.sent })}</p>}
+        {"heard" in n && n.heard !== undefined && (
+          <p className="mt-1 text-sm text-muted">
+            {t("notice.heard")}: <q>{n.heard || t("notice.nothing")}</q>
           </p>
         )}
       </div>
-      {notice.kind === "info" && (
-        <button type="button" onClick={() => speak(notice.hi)} className="min-h-11 rounded-lg border border-stone-400 px-3" aria-label="Speak again">
-          🔊
+      {n.kind === "info" && (
+        <button type="button" onClick={onSpeak} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-card" aria-label={t("common.speakAgain")}>
+          <Icon name="speaker" />
         </button>
       )}
-      <button type="button" onClick={onClose} className="min-h-11 rounded-lg px-3 text-stone-600" aria-label="Dismiss">
-        ✕
+      <button type="button" onClick={onClose} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-card" aria-label={t("common.dismiss")}>
+        <Icon name="close" />
       </button>
     </div>
+  );
+}
+
+/** Trucks still moving, newest first, each with its plate, party → site and how far it has come. */
+function ActiveTrips({ trips }: { trips: TripView[] | null }) {
+  const { t, lang } = useLang();
+  const active = (trips ?? []).filter((x) => x.stage !== "DELIVERED" && x.stage !== "CANCELLED").sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  return (
+    <section aria-labelledby="trips-h" className="overflow-hidden rounded-2xl border border-line bg-card shadow-sm">
+      <div className="flex items-center gap-2 border-b border-line bg-slate-tint px-4 py-3">
+        <h2 id="trips-h" className="font-display text-xl font-bold">
+          {t("trips.title")}
+        </h2>
+        {active.length > 0 && <span className="rounded-full bg-slate px-2 text-sm font-semibold text-white">{active.length}</span>}
+        <Link href="/track" className="ml-auto text-sm font-semibold text-road hover:underline">
+          {t("trips.all")}
+        </Link>
+      </div>
+      {!trips ? (
+        <p className="px-4 py-3 text-muted">{t("common.loading")}</p>
+      ) : active.length === 0 ? (
+        <p className="px-4 py-4 text-muted">{t("trips.empty")}</p>
+      ) : (
+        <ul className="divide-y divide-line">
+          {active.slice(0, 6).map((x) => (
+            <li key={x.id}>
+              <Link href={`/track?trip=${x.id}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 hover:bg-surface">
+                <Plate display={x.truckDisplay} size="sm" />
+                <span className="min-w-0 flex-1 truncate">
+                  {lang === "hi" ? `${x.customerNameHi} → ${x.siteNameHi}` : `${x.customerName} → ${x.siteName}`}
+                </span>
+                <StepBars stage={x.stage} />
+                <StageBadge stage={x.stage} />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/** Owner alerts (weight mismatch, dispatch blocked, delivered…) in the UI language. */
+export function AlertsPanel() {
+  const { data } = usePollingState();
+  const { t, pick } = useLang();
+  const alerts = data?.alerts ?? [];
+  return (
+    <section aria-labelledby="alerts-h" className={`overflow-hidden rounded-2xl border bg-card shadow-sm ${alerts.length ? "border-truck" : "border-line"}`}>
+      <div className={`flex items-center gap-2 px-4 py-3 ${alerts.length ? "bg-truck-tint" : ""}`}>
+        <Icon name="alert" className={`h-5 w-5 ${alerts.length ? "text-truck-ink" : "text-faint"}`} />
+        <h2 id="alerts-h" className="font-display text-lg font-bold">
+          {t("alerts.title")}
+        </h2>
+        {alerts.length > 0 && <span className="rounded-full bg-truck px-2 text-sm font-bold text-ink">{alerts.length}</span>}
+        {alerts.length === 0 && <span className="ml-auto text-sm text-muted">{t("alerts.empty")}</span>}
+      </div>
+      {alerts.length > 0 && (
+        <ul className="max-h-64 divide-y divide-line overflow-y-auto border-t border-line">
+          {alerts.map((a) => (
+            <li key={a.id} className="flex flex-col gap-0.5 px-4 py-2.5">
+              <span className="text-xs text-faint">{fmtDateTime(a.createdAt)}</span>
+              <span>{pick(a.text, a.textEn ?? a.text, a.textHinglish ?? a.textEn)}</span>
+              {a.tripId && (
+                <Link href={`/track?trip=${a.tripId}`} className="text-sm font-semibold text-road hover:underline">
+                  {t("alerts.viewTrip")}
+                </Link>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

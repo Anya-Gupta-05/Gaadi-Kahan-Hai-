@@ -293,6 +293,8 @@ export const fromMessageRow = (r: Row): Message => ({
   kind: str(r.kind) as Message["kind"],
   documentUrl: strOrNull(r.document_url),
   createdAt: str(r.created_at),
+  textEn: strOrNull(r.text_en),
+  textHinglish: strOrNull(r.text_hinglish),
 });
 
 export const toMessageRow = (m: Message) => ({
@@ -306,6 +308,8 @@ export const toMessageRow = (m: Message) => ({
   kind: m.kind,
   document_url: m.documentUrl,
   created_at: m.createdAt,
+  text_en: m.textEn ?? null,
+  text_hinglish: m.textHinglish ?? null,
 });
 
 // events -----------------------------------------------------------------------

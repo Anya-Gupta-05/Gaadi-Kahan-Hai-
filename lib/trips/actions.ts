@@ -29,7 +29,7 @@ export type NewOrder = { customerId: string; siteId: string; materialId: string;
 export function createOrder(tx: Tx, order: NewOrder, actor: Actor = "OWNER", skip: Skip = NO_SKIP): Trip {
   const site = tx.look.site(order.siteId);
   if (site.customerId !== order.customerId) {
-    throw new AppError("VALIDATION_ERROR", "Site does not belong to this customer", "यह साइट इस ग्राहक की नहीं है");
+    throw new AppError("VALIDATION_ERROR", "Site does not belong to this customer", { hi: "यह साइट इस ग्राहक की नहीं है", hinglish: "Yeh site is party ki nahi hai" });
   }
   tx.look.material(order.materialId);
   const trip: Trip = {
@@ -120,9 +120,9 @@ export function createDraftBill(tx: Tx, tripId: string, quantityTons: number, ra
 export function approveBill(tx: Tx, billId: string, approvedBy: ApproverRole, skip: Skip = NO_SKIP): { bill: Bill; trip: Trip } {
   const current = requireBill(tx.db, billId);
   if (current.status === "APPROVED") {
-    throw new AppError("BILL_ALREADY_APPROVED", "Bill already approved; edit it on the Bills screen", "बिल पहले ही अप्रूव हो चुका है", { billId });
+    throw new AppError("BILL_ALREADY_APPROVED", "Bill already approved; edit it on the Bills screen", { hi: "बिल पहले ही अप्रूव हो चुका है", hinglish: "Bill pehle hi approve ho chuka hai" }, { billId });
   }
-  if (current.status !== "DRAFT") throw new AppError("INVALID_TRANSITION", "Only a draft bill can be approved", "सिर्फ़ ड्राफ्ट बिल अप्रूव हो सकता है", { billId });
+  if (current.status !== "DRAFT") throw new AppError("INVALID_TRANSITION", "Only a draft bill can be approved", { hi: "सिर्फ़ ड्राफ्ट बिल अप्रूव हो सकता है", hinglish: "Sirf draft bill approve ho sakta hai" }, { billId });
   const fy = financialYear(tx.now);
   const invoiceNumber = formatInvoiceNumber(tx.look.catalog.business.invoicePrefix, fy, nextInvoiceSerial(tx.db, fy));
   const bill = updateBill(tx.db, billId, { status: "APPROVED", approvedBy, approvedAt: tx.now, invoiceNumber });
@@ -140,7 +140,7 @@ export function editBill(tx: Tx, billId: string, patch: { quantityTons?: number;
     throw new AppError(
       current.status === "APPROVED" ? "BILL_ALREADY_APPROVED" : "INVALID_TRANSITION",
       "Only a draft bill can be edited",
-      "सिर्फ़ ड्राफ्ट बिल बदला जा सकता है",
+      { hi: "सिर्फ़ ड्राफ्ट बिल बदला जा सकता है", hinglish: "Sirf draft bill badla ja sakta hai" },
       { billId, status: current.status },
     );
   }
@@ -158,7 +158,7 @@ export function editBill(tx: Tx, billId: string, patch: { quantityTons?: number;
 /** Rejects a DRAFT with a note; the trip goes back to LOADING (section 12.2). */
 export function rejectBill(tx: Tx, billId: string, note: string, rejectedBy: ApproverRole): { bill: Bill; trip: Trip } {
   const current = requireBill(tx.db, billId);
-  if (current.status !== "DRAFT") throw new AppError("INVALID_TRANSITION", "Only a draft bill can be rejected", "सिर्फ़ ड्राफ्ट बिल रिजेक्ट हो सकता है", { billId });
+  if (current.status !== "DRAFT") throw new AppError("INVALID_TRANSITION", "Only a draft bill can be rejected", { hi: "सिर्फ़ ड्राफ्ट बिल रिजेक्ट हो सकता है", hinglish: "Sirf draft bill reject ho sakta hai" }, { billId });
   const bill = updateBill(tx.db, billId, { status: "REJECTED", notes: note });
   txBill(tx, bill);
   txEvent(tx, { tripId: bill.tripId, type: "BILL_REJECTED", actor: rejectedBy, payload: { billId, note } });
@@ -188,7 +188,7 @@ export function dispatchTrip(tx: Tx, tripId: string, actor: Actor = "OWNER", ski
 export function recordDispatchBlocked(tx: Tx, trip: Trip, actor: Actor = "OWNER"): void {
   const truck = tx.look.findTruck(trip.truckId)?.display ?? "गाड़ी";
   txEvent(tx, { tripId: trip.id, type: "DISPATCH_BLOCKED", actor, payload: { stage: trip.stage, reason: "BILL_NOT_APPROVED" } });
-  txSend(tx, { tripId: trip.id, to: tx.look.owner(), msg: T.alertDispatchBlocked({ truck, tripHi: tx.look.tripLabel(trip).hi }), key: "alert.dispatchBlocked", actor });
+  txSend(tx, { tripId: trip.id, to: tx.look.owner(), msg: T.alertDispatchBlocked({ truck, tripHi: tx.look.tripLabel(trip).hi, tripEn: tx.look.tripLabel(trip).en }), key: "alert.dispatchBlocked", actor });
 }
 
 /** IN_TRANSIT → AT_WEIGHBRIDGE; three-way messages: operator, receiver rep, driver. (Button in Phase 6.) */
@@ -243,7 +243,7 @@ export function confirmDelivery(tx: Tx, tripId: string, actor: Actor = "RECEIVER
   txEvent(tx, { tripId, type: "DELIVERY_CONFIRMED", actor, payload: {} });
   const rep = tx.look.receiverRep(tx.look.site(trip.siteId));
   const truck = tx.look.findTruck(trip.truckId)?.display ?? "गाड़ी";
-  txSend(tx, { tripId, to: tx.look.owner(), msg: T.alertDeliveryConfirmed({ truck, tripHi: tx.look.tripLabel(trip).hi, repName: rep.nameHi }), key: "alert.delivered", actor: "SYSTEM" });
+  txSend(tx, { tripId, to: tx.look.owner(), msg: T.alertDeliveryConfirmed({ truck, tripHi: tx.look.tripLabel(trip).hi, tripEn: tx.look.tripLabel(trip).en, repName: rep.nameHi, repNameEn: rep.name }), key: "alert.delivered", actor: "SYSTEM" });
   return trip;
 }
 

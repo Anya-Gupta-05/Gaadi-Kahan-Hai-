@@ -37,9 +37,9 @@ const PRE_BILLED: TripStage[] = ["ORDERED", "LOADING", "BILL_PENDING"];
 export function assertCanDispatch(trip: Trip): void {
   if (trip.stage === "BILLED") return;
   if (PRE_BILLED.includes(trip.stage)) {
-    throw new AppError("BILL_NOT_APPROVED", "Bill not approved yet", "बिल अभी अप्रूव नहीं हुआ है", { tripId: trip.id, stage: trip.stage });
+    throw new AppError("BILL_NOT_APPROVED", "Bill not approved yet", { hi: "बिल अभी अप्रूव नहीं हुआ है", hinglish: "Bill abhi approve nahi hua hai" }, { tripId: trip.id, stage: trip.stage });
   }
-  throw new AppError("INVALID_TRANSITION", `Trip is already ${trip.stage}`, "यह गाड़ी पहले ही रवाना हो चुकी है", { tripId: trip.id, stage: trip.stage });
+  throw new AppError("INVALID_TRANSITION", `Trip is already ${trip.stage}`, { hi: "यह गाड़ी पहले ही रवाना हो चुकी है", hinglish: "Yeh gaadi pehle hi ravana ho chuki hai" }, { tripId: trip.id, stage: trip.stage });
 }
 
 /** A truck can have only one active trip; the warning names the existing one. */
@@ -51,7 +51,7 @@ export function assertTruckFree(tx: Tx, truckId: string, exceptTripId?: string):
   throw new AppError(
     "TRUCK_BUSY",
     `Truck ${truck} is already on an active trip: ${label.en} (${busy.stage})`,
-    `गाड़ी ${truck} पहले से एक चालू ट्रिप पर है: ${label.hi}`,
+    { hi: `गाड़ी ${truck} पहले से एक चालू ट्रिप पर है: ${label.hi}`, hinglish: `Gaadi ${truck} pehle se ek chalu trip par hai: ${label.en}` },
     { truckId, tripId: busy.id, stage: busy.stage },
   );
 }
@@ -62,7 +62,7 @@ export function assertCanBill(tx: Tx, trip: Trip): void {
     throw new AppError(
       "BILL_ALREADY_APPROVED",
       "Bill already approved; edit it on the Bills screen",
-      "बिल पहले ही अप्रूव हो चुका है; बदलाव Bills स्क्रीन पर कीजिए",
+      { hi: "बिल पहले ही अप्रूव हो चुका है; बदलाव Bills स्क्रीन पर कीजिए", hinglish: "Bill pehle hi approve ho chuka hai; badlav Bill screen par kijiye" },
       { tripId: trip.id },
     );
   }
@@ -70,7 +70,9 @@ export function assertCanBill(tx: Tx, trip: Trip): void {
     throw new AppError(
       "INVALID_TRANSITION",
       trip.stage === "ORDERED" ? "Assign a truck before billing" : `Cannot bill a trip that is ${trip.stage}`,
-      trip.stage === "ORDERED" ? "पहले गाड़ी लोड करवाइए, फिर बिल बनेगा" : "इस ट्रिप का बिल अभी नहीं बन सकता",
+      trip.stage === "ORDERED"
+        ? { hi: "पहले गाड़ी लोड करवाइए, फिर बिल बनेगा", hinglish: "Pehle gaadi load karwaiye, phir bill banega" }
+        : { hi: "इस ट्रिप का बिल अभी नहीं बन सकता", hinglish: "Is trip ka bill abhi nahi ban sakta" },
       { tripId: trip.id, stage: trip.stage },
     );
   }
@@ -92,23 +94,23 @@ export function transition(tx: Tx, tripId: string, to: TripStage, opts: Transiti
     const from = trip.stage;
     if (to === "IN_TRANSIT") assertCanDispatch(trip);
     if (!canTransition(from, to)) {
-      throw new AppError("INVALID_TRANSITION", `Cannot move a trip from ${from} to ${to}`, "यह कदम अभी नहीं हो सकता", { tripId, from, to });
+      throw new AppError("INVALID_TRANSITION", `Cannot move a trip from ${from} to ${to}`, { hi: "यह कदम अभी नहीं हो सकता", hinglish: "Yeh kadam abhi nahi ho sakta" }, { tripId, from, to });
     }
     const next = { ...trip, ...opts.patch };
     if (to === "LOADING") {
       if (!next.truckId || !next.driverId) {
-        throw new AppError("VALIDATION_ERROR", "Loading needs a truck and a driver", "लोडिंग के लिए गाड़ी और ड्राइवर दोनों चाहिए", { tripId });
+        throw new AppError("VALIDATION_ERROR", "Loading needs a truck and a driver", { hi: "लोडिंग के लिए गाड़ी और ड्राइवर दोनों चाहिए", hinglish: "Loading ke liye gaadi aur driver dono chahiye" }, { tripId });
       }
       assertTruckFree(tx, next.truckId, tripId);
     }
     if (to === "BILL_PENDING" && !billsForTrip(tx.db, tripId).some((b) => b.status === "DRAFT")) {
-      throw new AppError("INVALID_TRANSITION", "No draft bill for this trip", "इस ट्रिप का कोई ड्राफ्ट बिल नहीं है", { tripId });
+      throw new AppError("INVALID_TRANSITION", "No draft bill for this trip", { hi: "इस ट्रिप का कोई ड्राफ्ट बिल नहीं है", hinglish: "Is trip ka koi draft bill nahi hai" }, { tripId });
     }
     if (to === "BILLED" && !billsForTrip(tx.db, tripId).some((b) => b.status === "APPROVED")) {
-      throw new AppError("BILL_NOT_APPROVED", "Bill not approved yet", "बिल अभी अप्रूव नहीं हुआ है", { tripId });
+      throw new AppError("BILL_NOT_APPROVED", "Bill not approved yet", { hi: "बिल अभी अप्रूव नहीं हुआ है", hinglish: "Bill abhi approve nahi hua hai" }, { tripId });
     }
     if (to === "WEIGHED" && (next.weighbridgeWeightTons === null || next.weighbridgeWeightTons === undefined)) {
-      throw new AppError("VALIDATION_ERROR", "Weighing needs the net weight", "नेट वज़न चाहिए", { tripId });
+      throw new AppError("VALIDATION_ERROR", "Weighing needs the net weight", { hi: "नेट वज़न चाहिए", hinglish: "Net wazan chahiye" }, { tripId });
     }
     const updated = updateTrip(tx.db, tripId, { ...opts.patch, stage: to }, tx.now);
     txEvent(tx, { tripId, type: "STAGE_CHANGED", fromStage: from, toStage: to, actor: opts.actor, payload: opts.payload ?? {} });

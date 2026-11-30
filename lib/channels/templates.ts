@@ -11,7 +11,15 @@
 import { formatRupees } from "../billing/calc";
 import type { MessageKind, TextLang } from "../types";
 
-export type Rendered = { text: string; textLang: TextLang; kind: MessageKind; documentUrl?: string | null };
+export type Rendered = {
+  text: string;
+  textLang: TextLang;
+  kind: MessageKind;
+  documentUrl?: string | null;
+  /** Owner alerts only: the same text in English and Hinglish, for the UI language switch. */
+  textEn?: string;
+  textHinglish?: string;
+};
 
 const hi = (text: string, kind: MessageKind = "TEXT"): Rendered => ({ text, textLang: "hi", kind });
 
@@ -46,6 +54,25 @@ export function whenHi(iso: string, nowIso: string): string {
   const days = Math.round((Date.UTC(a.y, a.m, a.d) - Date.UTC(b.y, b.m, b.d)) / 86_400_000);
   const day = days === 0 ? "आज" : days === 1 ? "कल" : days === 2 ? "परसों" : `${a.d} ${MONTHS_HI[a.m]}`;
   return `${day} ${timeHi(iso)}`;
+}
+
+const MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** Hinglish for the owner's screen: "subah 9 baje", "dopahar 1:30 baje" (Asia/Kolkata). */
+export function timeHinglish(iso: string): string {
+  const { h, min } = istDate(iso);
+  const part = h >= 4 && h < 12 ? "subah" : h >= 12 && h < 16 ? "dopahar" : h >= 16 && h < 20 ? "shaam" : "raat";
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${part} ${h12}${min ? `:${String(min).padStart(2, "0")}` : ""} baje`;
+}
+
+/** "aaj shaam 6 baje", "kal subah 9 baje", "parson …", or "2 Dec subah 9 baje". */
+export function whenHinglish(iso: string, nowIso: string): string {
+  const a = istDate(iso);
+  const b = istDate(nowIso);
+  const days = Math.round((Date.UTC(a.y, a.m, a.d) - Date.UTC(b.y, b.m, b.d)) / 86_400_000);
+  const day = days === 0 ? "aaj" : days === 1 ? "kal" : days === 2 ? "parson" : `${a.d} ${MONTHS_EN[a.m]}`;
+  return `${day} ${timeHinglish(iso)}`;
 }
 
 /** English for cards: "30 Nov, 9:00 am". */
@@ -123,22 +150,40 @@ export function whereAreYouToDriver(p: { driverHi: string }): Rendered {
 
 // ── Owner alerts (Owner Console "Alerts") ────────────────────────────────────
 
-export function alertDispatchBlocked(p: { truck: string; tripHi: string }): Rendered {
-  return hi(`${p.truck} (${p.tripHi}) रवाना नहीं हुई — बिल अभी अप्रूव नहीं हुआ है।`);
+/** An owner alert: Devanagari text plus English and Hinglish for the UI language switch. */
+const alert = (text: string, textEn: string, textHinglish: string): Rendered => ({ text, textLang: "hi", kind: "TEXT", textEn, textHinglish });
+
+export function alertDispatchBlocked(p: { truck: string; tripHi: string; tripEn: string }): Rendered {
+  return alert(
+    `${p.truck} (${p.tripHi}) रवाना नहीं हुई — बिल अभी अप्रूव नहीं हुआ है।`,
+    `${p.truck} (${p.tripEn}) was not dispatched — the bill is not approved yet.`,
+    `${p.truck} (${p.tripEn}) ravana nahi hui — bill abhi approve nahi hua hai.`,
+  );
 }
-export function alertDeliveryConfirmed(p: { truck: string; tripHi: string; repName: string }): Rendered {
-  return hi(`${p.tripHi}: ${p.truck} का माल पहुँच गया। ${p.repName} जी ने पुष्टि की।`);
+export function alertDeliveryConfirmed(p: { truck: string; tripHi: string; tripEn: string; repName: string; repNameEn: string }): Rendered {
+  return alert(
+    `${p.tripHi}: ${p.truck} का माल पहुँच गया। ${p.repName} जी ने पुष्टि की।`,
+    `${p.tripEn}: ${p.truck} delivered. Confirmed by ${p.repNameEn}.`,
+    `${p.tripEn}: ${p.truck} ka maal pahunch gaya. ${p.repNameEn} ji ne confirm kiya.`,
+  );
 }
 export function alertWeightMismatch(p: { truck: string; weightTons: number; billedTons: number }): Rendered {
   const diffKg = Math.round((p.weightTons - p.billedTons) * 1000);
-  const sign = diffKg > 0 ? "ज़्यादा" : "कम";
-  return hi(
-    `${p.truck}: कांटे पर नेट वज़न ${tons(p.weightTons)} टन, बिल में ${tons(p.billedTons)} टन — ${Math.abs(diffKg)} किलो ${sign}।`,
+  const more = diffKg > 0;
+  const kg = Math.abs(diffKg);
+  return alert(
+    `${p.truck}: कांटे पर नेट वज़न ${tons(p.weightTons)} टन, बिल में ${tons(p.billedTons)} टन — ${kg} किलो ${more ? "ज़्यादा" : "कम"}।`,
+    `${p.truck}: net weight at the weighbridge ${tons(p.weightTons)} t, billed ${tons(p.billedTons)} t — ${kg} kg ${more ? "more" : "less"}.`,
+    `${p.truck}: kaante par net wazan ${tons(p.weightTons)} ton, bill mein ${tons(p.billedTons)} ton — ${kg} kilo ${more ? "zyada" : "kam"}.`,
   );
 }
-export function alertMissedCheckpoint(p: { truck: string; driverHi: string; lastLocation: string | null }): Rendered {
-  const at = p.lastLocation ? ` आख़िरी जगह: ${p.lastLocation}।` : "";
-  return hi(`${p.truck} (${p.driverHi}) से जवाब नहीं आया।${at}`);
+export function alertMissedCheckpoint(p: { truck: string; driverHi: string; driverEn?: string; lastLocation: string | null }): Rendered {
+  const name = p.driverEn ?? p.driverHi;
+  return alert(
+    `${p.truck} (${p.driverHi}) से जवाब नहीं आया।${p.lastLocation ? ` आख़िरी जगह: ${p.lastLocation}।` : ""}`,
+    `No reply from ${p.truck} (${name}).${p.lastLocation ? ` Last seen: ${p.lastLocation}.` : ""}`,
+    `${p.truck} (${name}) se jawab nahi aaya.${p.lastLocation ? ` Aakhri jagah: ${p.lastLocation}.` : ""}`,
+  );
 }
 
 // ── Replies inside a simulator chat (after the contact writes) ──────────────

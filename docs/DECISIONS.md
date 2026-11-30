@@ -140,3 +140,94 @@ CLAUDE.md section 12.1 updated to match.
   voice notes only when their play button is pressed. Voices are primed on mount (Chrome loads them async).
 - **Unread badges** in the simulator are kept in memory (reset on reload) — enough for the demo.
 - **Components live in `components/`**, browser helpers in `lib/client/`.
+
+## 2026-11-30 — UI redesign and UI languages
+
+- **Three UI languages, one at a time:** Hinglish (Roman Hindi, the default), हिंदी (Devanagari) and English,
+  picked with a switch in the header like a theme picker. Labels are no longer shown in two languages side by side.
+  The choice is stored in the `gkh_lang` cookie (read by `app/layout.tsx`, so the first render is already in the right
+  language) and in React state (`lib/i18n`), so a switch updates every screen at once.
+- **What changes with the language:** all UI labels (`lib/i18n/strings.ts`, `[Hinglish, हिंदी, English]`) and all
+  owner-facing text the server generates — notices, clarification questions, card titles/labels/date values/warnings,
+  blocked and noise replies, status answers, errors and owner alerts.
+- **What does not change:** messages sent to contacts (driver voice notes, receiver/kanta/customer messages). They stay
+  in the language the contact receives; driver voice notes must be Devanagari for the Hindi TTS voice.
+- **Contract (additive):** `…Hinglish` fields next to the existing `…Hi`/`…En` (`noticeHinglish`, `questionHinglish`,
+  `titleHinglish`, `labelHinglish`, `textHinglish`, `messageHinglish`), `CardField.valueHi`/`valueHinglish` for values
+  that read differently (dates), `ConfirmationCard.warningsI18n`, `Message.textEn`/`textHinglish` (owner alerts only),
+  `TRIP_STAGE_LABELS` gained `hinglish`, plus `Lang`, `LANGS`, `LocalizedText`. `AppError`'s Hindi argument may be
+  `{ hi, hinglish }`. Clients fall back to English when a Hinglish field is missing.
+- **Schema version 4:** `messages.text_en` and `messages.text_hinglish` (nullable) for owner alerts.
+- **Speech output follows the UI language** only where it sounds right: English mode speaks the English question; Hinglish
+  and Hindi modes speak the Devanagari text (a Hindi voice reads Roman Hindi badly).
+- **Visual direction — "highway and number plate":** truck numbers are drawn as Indian number plates (white plate, black
+  border, blue IND strip); highway-sign green (`road`) for the main action; truck yellow (`truck`) for "the owner or munim
+  must act" (draft bills, confirm cards, pending stages); calm white cards on a cool grey page. Tokens live in
+  `app/globals.css` (`@theme`). Fonts: Mukta (Latin + Devanagari in one family) for text, Baloo 2 for headings.
+- **Console layout:** four-step strip (Order → Loading → Bill → Ravana) with the current step highlighted, the command box,
+  one "Agla kadam" example built from the trip in progress (fills the box; never sends), the confirm card, and active
+  trucks; on the right, alerts and live chats (only contacts that received messages, newest first, openable in place).
+- **Chats screen:** WhatsApp-style two panes — recent chats on top, idle contacts folded by role; one pane at a time on
+  phones. "Seen" state is shared between the Console panel and the Chats screen (in memory).
+- **Navigation:** top tabs on wide screens, a bottom tab bar on phones (no sideways scrolling). System status and Reset demo
+  moved into a settings menu (gear), since the owner never needs them during a trip.
+
+## 2026-11-30 — Add customers by voice, demo trips, Highway colours
+
+- **Customers and sites are added by speaking** (Customers screen). One sentence, dictated with Wispr Flow or typed, goes to
+  `POST /api/customers/parse` (`lib/parser/contacts.ts`), which returns form fields only — nothing is saved. The form opens
+  filled: heard fields in yellow ("Bola"), fields the app worked out in dashed blue ("Andaza": Hindi/Roman spelling, state
+  code from the PIN), missing required fields in red with a one-line list. Speaking again changes only the fields it
+  mentions; any field can be edited; Save uses the existing `POST /api/customers` / `/api/sites`. "Fill the form yourself"
+  opens the same form empty. Rule-based like the command parser: clauses split on commas/"aur", phones (10 digits,
+  optional +91), GSTIN and PIN by pattern, clause labels from keywords (receiver, number, address, pin, GST, kanta, route,
+  "log … bolte hain"), "unka/uska number" → the last person named; customers matched by alias, weighbridges/routes by name.
+- **Hindi names are filled automatically** by a small Roman ⇄ Devanagari converter (`lib/parser/translit.ts`): letter rules
+  plus fixed spellings for common business words, surnames and MP places. It is a first guess, always shown for editing,
+  and also runs when a name field is left in the manual form. No transliteration library (section 3: keep deps small).
+- **State code from the PIN** (first two digits → GST state code; 45–48 → 23 MP, 40–44 → 27 Maharashtra, …), editable.
+- **Demo trips are loaded with the seed** (team choice: "always there from the start") by `lib/trips/demo.ts`, using the real
+  operations and chat handler with timestamps earlier today: MP 13 GA 7788 / Suresh → Verma Builders DELIVERED (weight 300 kg
+  short → alert), MP 09 HG 4521 / Mahesh → Patel Infra Dewas IN_TRANSIT (two tolls crossed), MP 04 HE 1122 / Gopal → Patel
+  Infra Bhauri AT_WEIGHBRIDGE (the kanta chat can reply with the weight, then the receiver "maal mil gaya"). They avoid the
+  trucks, drivers and Sharma sites of the section 18 demo, which a test runs on top of them (invoice numbers then start at
+  0004). Seed gained driver **Gopal Meena** (drv_5) and truck **MP 04 HE 1122** (trk_5) for this.
+  `getDb()` and Reset demo load them; `openDatabase()` alone (tests) does not unless `{ demoTrips: true }`.
+  **Phase 6 note:** toll crossings here write `TOLL_CROSSED` with payload `{ toll }` and a receiver update; demo times are
+  real clock minutes, not DEMO_TIME_SCALE minutes, so the missed-checkpoint rule should treat already-crossed tolls as done.
+- **Contact sentences are parsed by field label, in any order** (revised after the owner's test). Labels ("naam", "number",
+  "main number", "GST", "receiver", "pata", "pin", "kanta", "sites") are found wherever they are; each takes the words after
+  it, or before it when nothing follows ("श्रीधाम Traders के नाम से", "Mohan Gupta receiver hain"). "unka/unki/unke" points to
+  the last person named; "nahi/sorry" keeps only what follows, even in its own clause. A clause with no label is the name
+  only if none is set yet (it used to become the receiver, which put "बाकी details मैंने आपको दे दी" in the receiver field).
+  Words that fill no field come back as `unused` and are shown ("This part didn't fill any field: …").
+- **Misheard numbers are kept, not dropped.** A phone-like number of the wrong length (Wispr wrote 11 digits) or a
+  GSTIN-like code after "GST" that is not 15 valid characters fills the field as heard; the form marks it red "Check" with
+  the reason ("needs 10 digits") and will not save until it is fixed. A 10-digit phone typed by hand is formatted as
+  "+91 XXXXX XXXXX" on leaving the field.
+- **Sites named with a customer** ("unki sites Kolar aur Mandideep") fill an optional "Its sites" field. They are not saved
+  with the customer (a site needs its address and PIN); after saving, one button per site opens the site form with the
+  customer and site name filled, so only the address, PIN and receiver remain to be said.
+- **Mixed-script names** ("श्रीधाम Traders") are converted word by word: Roman "Shreedham Traders", Hindi "श्रीधाम ट्रेडर्स".
+- **On-screen "Say this" sentence** on the add-customer / add-site box, covering every field (sites for a customer;
+  weighbridge and route for a site), so a judge can read it out with Wispr Flow. "Use an example" still fills it.
+- **Customer, weighbridge and route are text boxes with suggestions, not dropdowns**: Wispr Flow cannot type into a
+  `<select>`. What is typed or dictated is matched to the list (`lib/parser/choice.ts`: exact name/alias, else the unique
+  best word match, Devanagari via transliteration; "Misrod" → Misrod Dharam Kanta). No match → "Not in the list". Text
+  inputs also take the box's value on blur, in case a dictation tool inserted text without an input event.
+- **Browser mic "network" error:** Chrome's default recogniser runs on Google's servers, so it fails offline, behind a
+  VPN/firewall, or in Chromium browsers without Google's speech service (VS Code's built-in browser, Brave, Arc). The app
+  now says so, retries with Chrome's on-device recogniser (`processLocally`, Chrome 139+) when the language pack is
+  installed, and offers a one-click download when it is not. Wispr Flow (Path A) stays the main way to speak.
+- **Adding customers/sites works in India's main languages (demo scope):** Bengali, Marathi, Gujarati, Punjabi, Tamil,
+  Telugu, Kannada, Malayalam, Odia and Urdu, besides Hindi/Hinglish/English. `lib/parser/scripts.ts` turns other Indian
+  scripts into Devanagari letter by letter (they share Devanagari's Unicode layout; a few script-only letters are mapped
+  by hand) and Urdu through a letter table; `lib/parser/languages.ts` holds each language's field words (name, number,
+  receiver, address, "their", "and", …), passed through the same conversion. The existing parser and Hindi ⇄ Roman
+  spelling then fill both name fields, marked as guessed. Limits: Tamil has no g/d/b letters (குப்தா → "Kupta"), Urdu
+  omits short vowels (گپتا → "Gapata"); names are always editable. Unknown scripts fill nothing and are listed as not
+  understood. The order/bill command parser (section 8) is unchanged: Hindi, Hinglish, English.
+- **Colours — "Highway":** slate-blue header bar (`slate` #1E3A5F, like a highway signboard) with white text and an amber
+  marker under the active tab; road green stays the action colour; amber (`truck`, now #E5A50A) for "needs you"; card
+  headers get a soft tint by meaning (slate = lists, green = WhatsApp chats, amber = alerts). Page titles have an amber
+  edge marker; h1/h2 are slate. No other colours were added.

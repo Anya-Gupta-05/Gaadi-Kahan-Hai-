@@ -38,7 +38,7 @@ function assertContact(look: Lookup, role: ChatRole, id: string): void {
     (role === "RECEIVER_REP" && look.findSite(id)) ||
     (role === "WEIGHBRIDGE" && look.findWeighbridge(id)) ||
     (role === "CUSTOMER_MAIN" && look.findCustomer(id));
-  if (!exists) throw notFound("Contact", `${role}/${id}`, "यह संपर्क नहीं मिला");
+  if (!exists) throw notFound("Contact", `${role}/${id}`, { hi: "यह संपर्क नहीं मिला", hinglish: "Yeh contact nahi mila" });
 }
 
 /** Active trips that belong to this chat. */
@@ -80,7 +80,7 @@ export function handleSimulatorReply(db: Db, body: SimulatorReplyBody, now: stri
       recordMessage(db, { tripId, contactRole: chat.contactRole, contactId: chat.contactId, text: msg.text, textLang: msg.textLang, kind: msg.kind }, now);
 
     if (ROLE_INTENTS[chat.contactRole].length === 0) {
-      return { inbound, result: { kind: "INFO", textHi: "संदेश मिल गया", textEn: "Message received", tripId: inbound.tripId, heard: body.text } };
+      return { inbound, result: { kind: "INFO", textHi: "संदेश मिल गया", textEn: "Message received", textHinglish: "Message mil gaya", tripId: inbound.tripId, heard: body.text } };
     }
 
     const parsed = parseCommandSync(body.text, { source: chat, pending: null, now, catalog: look.catalog, activeTrips });

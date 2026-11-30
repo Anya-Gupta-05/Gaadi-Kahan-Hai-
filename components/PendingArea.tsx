@@ -1,32 +1,32 @@
 "use client";
 
-import { ROLE_LABELS } from "@/lib/client/format";
+import { useLang } from "@/lib/i18n";
 import { TRIP_STAGE_LABELS, type Clarification, type ConfirmationCard } from "@/lib/types";
+import { Icon } from "./ui/Icon";
 
-/** Clarification question: Hindi large, English below, options as buttons that answer it. */
+/** One question at a time; options are buttons that answer it (voice and typing work too). */
 export function ClarificationView({ clarification, onAnswer, busy }: { clarification: Clarification; onAnswer: (text: string) => void; busy: boolean }) {
+  const { t, pick, lang } = useLang();
   return (
-    <section aria-live="polite" className="rounded-2xl border-2 border-sky-300 bg-sky-50 p-4">
-      <p className="text-sm font-semibold uppercase tracking-wide text-sky-800">सवाल · Question</p>
-      <p className="mt-1 text-2xl font-bold leading-snug">{clarification.questionHi}</p>
-      <p className="text-lg text-stone-600">{clarification.questionEn}</p>
+    <section aria-live="polite" className="rounded-2xl border-2 border-plate-blue bg-card p-5">
+      <p className="text-sm font-semibold text-plate-blue">{t("ask.title")}</p>
+      <p className="mt-1 font-display text-2xl leading-snug font-bold">{pick(clarification.questionHi, clarification.questionEn, clarification.questionHinglish)}</p>
       {clarification.options.length > 0 && (
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="mt-4 flex flex-wrap gap-2">
           {clarification.options.map((o) => (
             <button
               key={o.id}
               type="button"
               disabled={busy}
               onClick={() => onAnswer(o.label)}
-              className="min-h-12 rounded-xl border-2 border-sky-600 bg-white px-4 text-left disabled:opacity-50"
+              className="min-h-12 rounded-xl border-2 border-plate-blue bg-white px-4 text-left text-lg font-semibold text-ink hover:bg-[#eef3fb] disabled:opacity-50"
             >
-              <span className="block font-semibold">{o.labelHi}</span>
-              {o.labelHi !== o.label && <span className="block text-sm text-stone-600">{o.label}</span>}
+              {lang === "hi" ? o.labelHi : o.label}
             </button>
           ))}
         </div>
       )}
-      <p className="mt-3 text-sm text-stone-600">Answer by voice or typing too — e.g. &quot;Yadav wala&quot;, &quot;pehla&quot;, or &quot;rehne do&quot; to cancel.</p>
+      <p className="mt-3 text-sm text-muted">{t("ask.hint")}</p>
     </section>
   );
 }
@@ -41,96 +41,106 @@ type CardProps = {
   confirming: boolean;
 };
 
-/** Confirmation card: fields (corrections in amber), messages with checkboxes, Confirm / Edit / Cancel. */
+/** Confirmation card: what will be saved (corrected names in yellow), who gets a message, and the three choices. */
 export function ConfirmationView({ card, skipped, onToggle, onConfirm, onEdit, onCancel, confirming }: CardProps) {
+  const { t, pick, tr } = useLang();
   const sending = card.messages.filter((m) => !skipped.has(m.key)).length;
+  const warnings = card.warningsI18n ? card.warningsI18n.map(tr) : card.warnings;
   return (
-    <section aria-live="polite" className="rounded-2xl border-2 border-emerald-400 bg-white p-4 shadow-sm">
-      <p className="text-sm font-semibold uppercase tracking-wide text-emerald-800">
-        पुष्टि करें · Please confirm
+    <section aria-live="polite" className="overflow-hidden rounded-2xl border-2 border-truck bg-card">
+      <div className="flex flex-wrap items-center gap-2 bg-truck-tint px-5 py-2">
+        <span className="font-semibold text-truck-ink">{t("card.title")}</span>
         {card.stageAfter && (
-          <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 normal-case tracking-normal">
-            → {TRIP_STAGE_LABELS[card.stageAfter].hi} / {TRIP_STAGE_LABELS[card.stageAfter].en}
-          </span>
+          <span className="ml-auto rounded-full bg-card px-2.5 py-0.5 text-sm font-semibold text-truck-ink">{t("card.becomes", { stage: tr(TRIP_STAGE_LABELS[card.stageAfter]) })}</span>
         )}
-      </p>
-      <h2 className="mt-1 text-xl font-bold leading-snug">{card.titleHi}</h2>
-      <p className="text-stone-600">{card.titleEn}</p>
-
-      {card.corrections && card.corrections.length > 0 && (
-        <ul className="mt-3 space-y-1">
-          {card.corrections.map((c) => (
-            <li key={c} className="rounded-lg border-2 border-amber-400 bg-amber-100 px-3 py-2 font-semibold text-amber-950">
-              ⚠️ {c}
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <dl className="mt-3 grid grid-cols-1 gap-x-4 gap-y-1 sm:grid-cols-[auto_1fr]">
-        {card.fields.map((f) => (
-          <div key={f.field} className={`contents ${f.heard ? "[&>*]:bg-amber-100" : ""}`}>
-            <dt className="text-stone-600 sm:py-1">
-              {f.labelHi} · {f.label}
-            </dt>
-            <dd className="font-semibold sm:py-1">
-              {f.value}
-              {f.heard && <span className="ml-2 text-sm font-normal text-amber-900">(heard &quot;{f.heard}&quot;)</span>}
-            </dd>
-          </div>
-        ))}
-      </dl>
-
-      {card.warnings.length > 0 && (
-        <ul className="mt-3 space-y-1">
-          {card.warnings.map((w) => (
-            <li key={w} className="rounded-lg bg-orange-50 px-3 py-2 text-orange-900">
-              {w}
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {card.messages.length > 0 && (
-        <fieldset className="mt-4">
-          <legend className="font-semibold">
-            ये मैसेज जाएँगे · Messages to send ({sending}/{card.messages.length})
-          </legend>
-          <ul className="mt-2 space-y-2">
-            {card.messages.map((m) => {
-              const on = !skipped.has(m.key);
-              return (
-                <li key={m.key}>
-                  <label className={`flex cursor-pointer gap-3 rounded-xl border p-3 ${on ? "border-stone-300" : "border-dashed border-stone-300 opacity-60"}`}>
-                    <input type="checkbox" checked={on} onChange={() => onToggle(m.key)} className="mt-1 h-6 w-6 shrink-0 accent-emerald-700" />
-                    <span>
-                      <span className="block text-sm font-semibold text-stone-700">
-                        {ROLE_LABELS[m.contactRole].hi} · {ROLE_LABELS[m.contactRole].en} — {m.contactName}
-                        {m.kind === "VOICE_NOTE" && " · 🔊 voice note"}
-                        {m.kind === "DOCUMENT" && " · 📄 bill PDF"}
-                      </span>
-                      <span className="block">{m.text}</span>
-                    </span>
-                  </label>
-                </li>
-              );
-            })}
-          </ul>
-        </fieldset>
-      )}
-
-      <div className="mt-4 flex flex-wrap gap-2">
-        <button type="button" onClick={onConfirm} disabled={confirming} className="min-h-12 rounded-xl bg-emerald-700 px-6 text-lg font-bold text-white disabled:opacity-50">
-          {confirming ? "…" : "पुष्टि करें / Confirm"}
-        </button>
-        <button type="button" onClick={onEdit} disabled={confirming} className="min-h-12 rounded-xl border-2 border-stone-400 px-5 text-lg">
-          बदलें / Edit
-        </button>
-        <button type="button" onClick={onCancel} disabled={confirming} className="min-h-12 rounded-xl border-2 border-red-300 px-5 text-lg text-red-800">
-          रद्द / Cancel
-        </button>
       </div>
-      <p className="mt-2 text-sm text-stone-600">Or say &quot;haan bhej do&quot; to confirm, &quot;rehne do&quot; to cancel, &quot;receiver ko mat bhejo&quot; to skip a message.</p>
+
+      <div className="p-5">
+        <h2 className="font-display text-2xl leading-snug font-bold">{pick(card.titleHi, card.titleEn, card.titleHinglish)}</h2>
+
+        <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
+          {card.fields.map((f) => (
+            <div key={f.field} className="contents">
+              <dt className={`py-0.5 text-muted ${f.heard ? "font-semibold text-truck-ink" : ""}`}>{pick(f.labelHi, f.label, f.labelHinglish)}</dt>
+              <dd className="py-0.5 font-semibold">
+                <span className={f.heard ? "rounded bg-truck-tint px-1" : ""}>{pick(f.valueHi ?? f.value, f.value, f.valueHinglish ?? f.value)}</span>
+                {f.heard && <span className="ml-2 text-sm font-normal text-truck-ink">({t("card.heard", { heard: f.heard })})</span>}
+              </dd>
+            </div>
+          ))}
+        </dl>
+
+        {warnings.length > 0 && (
+          <ul className="mt-4 space-y-1.5">
+            {warnings.map((w) => (
+              <li key={w} className="flex gap-2 rounded-xl bg-truck-tint px-3 py-2 text-truck-ink">
+                <Icon name="alert" className="mt-0.5 h-5 w-5 shrink-0" />
+                {w}
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {card.messages.length > 0 && (
+          <fieldset className="mt-5">
+            <legend className="font-semibold">{t("card.messages", { on: sending, all: card.messages.length })}</legend>
+            <p className="text-sm text-muted">{t("card.untick")}</p>
+            <ul className="mt-2 space-y-2">
+              {card.messages.map((m) => {
+                const on = !skipped.has(m.key);
+                return (
+                  <li key={m.key}>
+                    <label className={`flex cursor-pointer gap-3 rounded-xl border p-3 ${on ? "border-line bg-white" : "border-dashed border-line bg-surface opacity-60"}`}>
+                      <input type="checkbox" checked={on} onChange={() => onToggle(m.key)} className="mt-1 h-6 w-6 shrink-0 accent-road" />
+                      <span className="min-w-0">
+                        <span className="flex flex-wrap items-center gap-x-2 text-sm font-semibold text-muted">
+                          <span>
+                            {t(`role.${m.contactRole}`)} · {m.contactName}
+                          </span>
+                          {m.kind === "VOICE_NOTE" && (
+                            <span className="inline-flex items-center gap-1 text-road-dark">
+                              <Icon name="speaker" className="h-4 w-4" />
+                              {t("card.voiceNote")}
+                            </span>
+                          )}
+                          {m.kind === "DOCUMENT" && (
+                            <span className="inline-flex items-center gap-1">
+                              <Icon name="doc" className="h-4 w-4" />
+                              {t("card.billPdf")}
+                            </span>
+                          )}
+                        </span>
+                        <span lang={m.textLang} className="block">
+                          {m.text}
+                        </span>
+                      </span>
+                    </label>
+                  </li>
+                );
+              })}
+            </ul>
+          </fieldset>
+        )}
+
+        <div className="mt-5 flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={onConfirm}
+            disabled={confirming}
+            className="flex min-h-14 items-center gap-2 rounded-2xl bg-road px-7 text-lg font-bold text-white hover:bg-road-dark disabled:opacity-50"
+          >
+            <Icon name="check" className="h-6 w-6" />
+            {confirming ? "…" : t("card.confirm")}
+          </button>
+          <button type="button" onClick={onEdit} disabled={confirming} className="min-h-14 rounded-2xl border-2 border-line px-5 text-lg font-semibold hover:border-ink">
+            {t("card.edit")}
+          </button>
+          <button type="button" onClick={onCancel} disabled={confirming} className="min-h-14 rounded-2xl px-5 text-lg font-semibold text-danger hover:bg-danger-tint">
+            {t("card.cancel")}
+          </button>
+        </div>
+        <p className="mt-3 text-sm text-muted">{t("card.voiceHint")}</p>
+      </div>
     </section>
   );
 }

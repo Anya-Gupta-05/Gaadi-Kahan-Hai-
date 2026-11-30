@@ -13,8 +13,26 @@
  *   Asia/Kolkata with Intl.DateTimeFormat.
  * - JSON columns (aliases, toll_points, payload, …) are parsed into real arrays/objects.
  * - Hindi text meant to be spoken or sent is Devanagari (CLAUDE.md section 9.3).
+ * - Owner-facing text comes in three UI languages (see Lang): `…Hi` (Devanagari), `…En`, and
+ *   `…Hinglish` (Hindi in Roman letters, the default UI language). The Hinglish fields are
+ *   optional for compatibility; the server always fills them. Messages sent to contacts are
+ *   not translated — they stay in the language the contact receives.
  */
 import { z } from "zod";
+
+// ─────────────────────────────────────────────────────────────────────────────
+// UI languages
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** UI languages: Hinglish (Roman Hindi, default), Hindi (Devanagari), English. */
+export const LANGS = ["hinglish", "hi", "en"] as const;
+export const LangSchema = z.enum(LANGS);
+export type Lang = z.infer<typeof LangSchema>;
+export const DEFAULT_LANG: Lang = "hinglish";
+
+/** One piece of owner-facing text in every UI language. */
+export const LocalizedTextSchema = z.object({ hinglish: z.string(), hi: z.string(), en: z.string() });
+export type LocalizedText = z.infer<typeof LocalizedTextSchema>;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // IDs
@@ -113,16 +131,16 @@ export const CANCELLABLE_TRIP_STAGES = [
 ] as const satisfies readonly TripStage[];
 
 /** Labels for UI (Track screen columns, badges). */
-export const TRIP_STAGE_LABELS: Record<TripStage, { en: string; hi: string }> = {
-  ORDERED: { en: "Ordered", hi: "ऑर्डर" },
-  LOADING: { en: "Loading", hi: "लोडिंग" },
-  BILL_PENDING: { en: "Bill pending", hi: "बिल बाकी" },
-  BILLED: { en: "Billed", hi: "बिल बन गया" },
-  IN_TRANSIT: { en: "In transit", hi: "रास्ते में" },
-  AT_WEIGHBRIDGE: { en: "At weighbridge", hi: "कांटे पर" },
-  WEIGHED: { en: "Weighed", hi: "तौल हो गई" },
-  DELIVERED: { en: "Delivered", hi: "माल पहुँच गया" },
-  CANCELLED: { en: "Cancelled", hi: "रद्द" },
+export const TRIP_STAGE_LABELS: Record<TripStage, LocalizedText> = {
+  ORDERED: { en: "Ordered", hi: "ऑर्डर", hinglish: "Order laga" },
+  LOADING: { en: "Loading", hi: "लोडिंग", hinglish: "Loading" },
+  BILL_PENDING: { en: "Bill pending", hi: "बिल बाकी", hinglish: "Bill baaki" },
+  BILLED: { en: "Billed", hi: "बिल बन गया", hinglish: "Bill ban gaya" },
+  IN_TRANSIT: { en: "In transit", hi: "रास्ते में", hinglish: "Raste mein" },
+  AT_WEIGHBRIDGE: { en: "At weighbridge", hi: "कांटे पर", hinglish: "Kaante par" },
+  WEIGHED: { en: "Weighed", hi: "तौल हो गई", hinglish: "Taul ho gayi" },
+  DELIVERED: { en: "Delivered", hi: "माल पहुँच गया", hinglish: "Maal pahunch gaya" },
+  CANCELLED: { en: "Cancelled", hi: "रद्द", hinglish: "Radd" },
 };
 
 export const BILL_STATUSES = ["DRAFT", "APPROVED", "REJECTED"] as const;
@@ -384,6 +402,9 @@ export const MessageSchema = z.object({
   /** Set when kind = DOCUMENT, e.g. "/api/bills/bill_1/pdf". */
   documentUrl: z.string().nullable(),
   createdAt: IsoDateTimeSchema,
+  /** Owner alerts only: the same text in English and Hinglish, for the UI language switch. */
+  textEn: z.string().nullable().optional(),
+  textHinglish: z.string().nullable().optional(),
 });
 export type Message = z.infer<typeof MessageSchema>;
 
@@ -525,6 +546,7 @@ export const ClarificationSchema = z.object({
   /** Devanagari, spoken with browser TTS: "रमेश यादव या रमेश पटेल?" */
   questionHi: z.string(),
   questionEn: z.string(),
+  questionHinglish: z.string().optional(),
   /** Choices in order, so "pehla"/"doosra" can pick by position. Empty for free answers. */
   options: z.array(ClarificationOptionSchema),
 });
@@ -581,8 +603,12 @@ export const CardFieldSchema = z.object({
   field: z.string(),
   label: z.string(),
   labelHi: z.string(),
+  labelHinglish: z.string().optional(),
   /** Resolved value as shown, e.g. "Ramesh Yadav", "30 ton", "30 Nov, 9:00 am". */
   value: z.string(),
+  /** Set when the value itself reads differently per language (dates, notes). */
+  valueHi: z.string().optional(),
+  valueHinglish: z.string().optional(),
   /** Set when the heard words differ from the resolved name: "Rames". */
   heard: z.string().optional(),
 });
@@ -595,10 +621,13 @@ export const ConfirmationCardSchema = z.object({
   /** One-line summary, e.g. "शर्मा जी — कोलार रोड, 70 mm गिट्टी 30 टन". */
   titleHi: z.string(),
   titleEn: z.string(),
+  titleHinglish: z.string().optional(),
   fields: z.array(CardFieldSchema),
   messages: z.array(PlannedMessageSchema),
   /** Non-blocking notes, e.g. "e-way bill needed (value above ₹50,000)". */
   warnings: z.array(z.string()),
+  /** The same warnings in every UI language (same order as `warnings`). */
+  warningsI18n: z.array(LocalizedTextSchema).optional(),
   /** Spoken names that were corrected: "आपने 'rames yadav' कहा → Ramesh Yadav". */
   corrections: z.array(z.string()).optional(),
   /** Trip stage after confirming, e.g. "LOADING". */
@@ -699,6 +728,7 @@ export const ApiErrorSchema = z.object({
   message: z.string(),
   /** Devanagari version for the owner, e.g. "बिल अभी अप्रूव नहीं हुआ है". */
   messageHi: z.string().optional(),
+  messageHinglish: z.string().optional(),
   details: z.unknown().optional(),
 });
 export type ApiError = z.infer<typeof ApiErrorSchema>;
@@ -751,6 +781,7 @@ export const CommandResultSchema = z.discriminatedUnion("kind", [
     kind: z.literal("INFO"),
     textHi: z.string(),
     textEn: z.string(),
+    textHinglish: z.string().optional(),
     tripId: TripIdSchema.nullable(),
     heard: z.string(),
   }),
@@ -759,6 +790,7 @@ export const CommandResultSchema = z.discriminatedUnion("kind", [
     code: ErrorCodeSchema,
     messageHi: z.string(),
     messageEn: z.string(),
+    messageHinglish: z.string().optional(),
     heard: z.string(),
   }),
   z.object({
@@ -767,6 +799,7 @@ export const CommandResultSchema = z.discriminatedUnion("kind", [
     /** "आवाज़ साफ़ नहीं आई, एक बार फिर बोलिए" */
     messageHi: z.string(),
     messageEn: z.string(),
+    messageHinglish: z.string().optional(),
     heard: z.string(),
   }),
 ]);
@@ -790,6 +823,7 @@ export const ExecutionResultSchema = z.object({
   /** Short confirmation for the owner, e.g. "ऑर्डर बन गया". */
   noticeHi: z.string(),
   noticeEn: z.string(),
+  noticeHinglish: z.string().optional(),
   /** Stage of the affected trip after execution. */
   stage: TripStageSchema.nullable().optional(),
 });
@@ -940,6 +974,27 @@ export const NewSiteBodySchema = z.object({
   routeId: RouteIdSchema.nullable().default(null),
 });
 export type NewSiteBody = z.infer<typeof NewSiteBodySchema>;
+
+/** POST /api/customers/parse — one spoken sentence → form fields to check before saving. */
+export const ContactKindSchema = z.enum(["customer", "site"]);
+export type ContactKind = z.infer<typeof ContactKindSchema>;
+export const ParseContactBodySchema = z.object({ kind: ContactKindSchema, text: z.string().trim().min(1).max(1000) });
+export type ParseContactBody = z.infer<typeof ParseContactBodySchema>;
+export const ContactDraftSchema = z.object({
+  kind: ContactKindSchema,
+  /**
+   * Form field → value, same keys as NewCustomerBody / NewSiteBody (aliases comma-joined), plus
+   * `sites` for a customer (site names, comma-joined; each is added afterwards with the site form).
+   * Only what was heard. A misheard phone or GSTIN is kept as heard so the form can flag it.
+   */
+  fields: z.record(z.string(), z.string()),
+  /** Fields the app worked out rather than heard (Hindi/Roman spelling, state code from PIN). */
+  guessed: z.array(z.string()),
+  /** Parts of the sentence that filled no field, shown so the owner knows what was not understood. */
+  unused: z.array(z.string()),
+  heard: z.string(),
+});
+export type ContactDraft = z.infer<typeof ContactDraftSchema>;
 
 export const SitesQuerySchema = z.object({ customerId: CustomerIdSchema.optional() });
 export type SitesQuery = z.infer<typeof SitesQuerySchema>;

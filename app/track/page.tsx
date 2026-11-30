@@ -1,11 +1,12 @@
 import { TrackBoard } from "@/components/TrackBoard";
+import { PageTitle } from "@/components/ui/PageTitle";
 
-export const metadata = { title: "Track · Gaadi Kahan Hai?" };
+export const metadata = { title: "Trucks · Gaadi Kahan Hai?" };
 
 export default function TrackPage() {
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-bold">गाड़ियाँ कहाँ हैं · Track</h1>
+      <PageTitle k="track.title" />
       <TrackBoard />
     </div>
   );

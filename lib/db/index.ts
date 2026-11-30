@@ -4,6 +4,8 @@
  * - One connection per server process, kept on globalThis so dev hot-reload does not open more.
  * - On first use: create tables if missing, then seed from data/*.json if the DB is empty.
  *   This runs on the first request after the server starts, never during `next build`.
+ * - The app's database (getDb, Reset demo) also gets three demo trips with chat history
+ *   (lib/trips/demo.ts). openDatabase() alone (tests) does not, unless asked.
  * - Server-only: import from route handlers (`export const runtime = 'nodejs'`) and
  *   force-dynamic pages, never from client components.
  */
@@ -11,6 +13,7 @@ import Database from "better-sqlite3";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { SCHEMA_SQL, SCHEMA_VERSION, TABLES_IN_DELETE_ORDER } from "./schema";
+import { seedDemoTrips } from "../trips/demo";
 import { DATA_DIR, insertSeed, loadSeedFiles, seedIfEmpty, type SeedData } from "./seed";
 
 export type Db = Database.Database;
@@ -19,8 +22,10 @@ export const DB_FILE = join(DATA_DIR, "app.db");
 
 const globalForDb = globalThis as typeof globalThis & { __gaadiDb?: Db };
 
+export type SeedOptions = { /** Also load the demo trips (lib/trips/demo.ts). */ demoTrips?: boolean };
+
 /** Opens (or creates) a database, applies the schema and seeds it if empty. */
-export function openDatabase(file: string = DB_FILE, seedData?: SeedData): Db {
+export function openDatabase(file: string = DB_FILE, seedData?: SeedData, { demoTrips = false }: SeedOptions = {}): Db {
   if (file !== ":memory:") mkdirSync(DATA_DIR, { recursive: true });
   const db = new Database(file);
   db.pragma("journal_mode = WAL");
@@ -29,7 +34,7 @@ export function openDatabase(file: string = DB_FILE, seedData?: SeedData): Db {
   migrate(db);
   db.exec(SCHEMA_SQL);
   db.pragma(`user_version = ${SCHEMA_VERSION}`);
-  seedIfEmpty(db, seedData ?? loadSeedFiles());
+  if (seedIfEmpty(db, seedData ?? loadSeedFiles()) && demoTrips) seedDemoTrips(db);
   return db;
 }
 
@@ -47,15 +52,16 @@ function migrate(db: Db): void {
 
 /** The shared connection for this server process. */
 export function getDb(): Db {
-  if (!globalForDb.__gaadiDb) globalForDb.__gaadiDb = openDatabase();
+  if (!globalForDb.__gaadiDb) globalForDb.__gaadiDb = openDatabase(DB_FILE, undefined, { demoTrips: true });
   return globalForDb.__gaadiDb;
 }
 
 /** Wipes every table and reseeds, in one transaction (POST /api/demo/reset). */
-export function resetDatabase(db: Db = getDb(), seedData: SeedData = loadSeedFiles()): void {
+export function resetDatabase(db: Db = getDb(), seedData: SeedData = loadSeedFiles(), { demoTrips = false }: SeedOptions = {}): void {
   db.transaction(() => {
     for (const table of TABLES_IN_DELETE_ORDER) db.prepare(`DELETE FROM ${table}`).run();
     insertSeed(db, seedData);
+    if (demoTrips) seedDemoTrips(db);
   })();
 }
 

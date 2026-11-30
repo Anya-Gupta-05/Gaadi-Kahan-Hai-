@@ -20,7 +20,7 @@ export async function readBody<S extends z.ZodType>(req: Request, schema: S): Pr
     try {
       raw = JSON.parse(text);
     } catch {
-      throw new AppError("VALIDATION_ERROR", "Body is not valid JSON", "गलत अनुरोध");
+      throw new AppError("VALIDATION_ERROR", "Body is not valid JSON", { hi: "गलत अनुरोध", hinglish: "Galat request" });
     }
   }
   return schema.parse(raw);
@@ -38,9 +38,9 @@ export async function handle(fn: () => Promise<Response> | Response): Promise<Re
   } catch (e) {
     if (e instanceof AppError) return fail(e);
     if (e instanceof ZodError) {
-      return fail(new AppError("VALIDATION_ERROR", "Invalid request", "गलत अनुरोध", e.issues.map((i) => ({ path: i.path.join("."), message: i.message }))));
+      return fail(new AppError("VALIDATION_ERROR", "Invalid request", { hi: "गलत अनुरोध", hinglish: "Galat request" }, e.issues.map((i) => ({ path: i.path.join("."), message: i.message }))));
     }
     console.error("API error", e);
-    return fail(new AppError("INTERNAL_ERROR", "Something went wrong", "कुछ गड़बड़ हो गई"));
+    return fail(new AppError("INTERNAL_ERROR", "Something went wrong", { hi: "कुछ गड़बड़ हो गई", hinglish: "Kuch gadbad ho gayi" }));
   }
 }

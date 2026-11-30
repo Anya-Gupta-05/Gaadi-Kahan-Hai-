@@ -1,6 +1,6 @@
 /**
- * Errors with a stable code (lib/types.ts ErrorCode), an English and a Hindi message, and the
- * HTTP status the API should use. Thrown by lib/trips; turned into { ok: false, error } by lib/http.
+ * Errors with a stable code (lib/types.ts ErrorCode), an English, a Hindi (Devanagari) and a
+ * Hinglish message, and the HTTP status the API should use. Thrown by lib/trips; turned into { ok: false, error } by lib/http.
  */
 import type { ApiError, ErrorCode } from "./types";
 
@@ -16,16 +16,22 @@ const STATUS: Record<ErrorCode, number> = {
   INTERNAL_ERROR: 500,
 };
 
+/** The owner-facing translations of an error: Devanagari Hindi and Hinglish (Roman Hindi). */
+export type HindiText = string | { hi: string; hinglish: string };
+
 export class AppError extends Error {
   readonly code: ErrorCode;
   readonly messageHi?: string;
+  readonly messageHinglish?: string;
   readonly details?: unknown;
 
-  constructor(code: ErrorCode, message: string, messageHi?: string, details?: unknown) {
+  /** `hindi` is the Devanagari text, or { hi, hinglish } to give both translations. */
+  constructor(code: ErrorCode, message: string, hindi?: HindiText, details?: unknown) {
     super(message);
     this.name = "AppError";
     this.code = code;
-    this.messageHi = messageHi;
+    this.messageHi = typeof hindi === "string" ? hindi : hindi?.hi;
+    this.messageHinglish = typeof hindi === "string" ? undefined : hindi?.hinglish;
     this.details = details;
   }
 
@@ -36,10 +42,11 @@ export class AppError extends Error {
   toApiError(): ApiError {
     const e: ApiError = { code: this.code, message: this.message };
     if (this.messageHi) e.messageHi = this.messageHi;
+    if (this.messageHinglish) e.messageHinglish = this.messageHinglish;
     if (this.details !== undefined) e.details = this.details;
     return e;
   }
 }
 
-export const notFound = (what: string, id: string, hi?: string) =>
-  new AppError("NOT_FOUND", `${what} not found: ${id}`, hi ?? `${what} नहीं मिला`);
+export const notFound = (what: string, id: string, hi?: HindiText) =>
+  new AppError("NOT_FOUND", `${what} not found: ${id}`, hi ?? { hi: `${what} नहीं मिला`, hinglish: `${what} nahi mila` });

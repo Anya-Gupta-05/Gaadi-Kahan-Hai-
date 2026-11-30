@@ -98,31 +98,39 @@ function allIds(field: CommandField, ctx: Pick<ParseContext, "catalog" | "active
 const list = (items: string[], joiner: string) =>
   items.length <= 1 ? items.join("") : `${items.slice(0, -1).join(", ")} ${joiner} ${items[items.length - 1]}`;
 
-function question(field: CommandField, kind: Clarification["kind"], options: ClarificationOption[]): { hi: string; en: string } {
+type Question = { hi: string; en: string; hinglish: string };
+
+function question(field: CommandField, kind: Clarification["kind"], options: ClarificationOption[]): Question {
   const hiList = list(options.slice(0, 5).map((o) => o.labelHi), "या");
   const enList = list(options.slice(0, 5).map((o) => o.label), "or");
-  const withList = (hi: string, en: string) => (options.length ? { hi: `${hi} ${hiList}?`, en: `${en} ${enList}?` } : { hi: `${hi}?`, en: `${en}?` });
+  const hlList = list(options.slice(0, 5).map((o) => o.label), "ya");
+  const withList = (hi: string, en: string, hinglish: string): Question =>
+    options.length
+      ? { hi: `${hi} ${hiList}?`, en: `${en} ${enList}?`, hinglish: `${hinglish} ${hlList}?` }
+      : { hi: `${hi}?`, en: `${en}?`, hinglish: `${hinglish}?` };
   switch (field) {
     case "driverId":
-      return kind === "AMBIGUOUS" ? { hi: `${hiList}?`, en: `${enList}?` } : withList("कौन चलाएगा —", "Who will drive —");
+      return kind === "AMBIGUOUS"
+        ? { hi: `${hiList}?`, en: `${enList}?`, hinglish: `${hlList}?` }
+        : withList("कौन चलाएगा —", "Who will drive —", "Kaun chalayega —");
     case "siteId":
-      return withList("कौन सी साइट —", "Which site —");
+      return withList("कौन सी साइट —", "Which site —", "Kaun si site —");
     case "truckId":
-      return withList("कौन सी गाड़ी —", "Which truck —");
+      return withList("कौन सी गाड़ी —", "Which truck —", "Kaun si gaadi —");
     case "customerId":
-      return withList("किसका ऑर्डर है —", "Which customer —");
+      return withList("किसका ऑर्डर है —", "Which customer —", "Kiska order hai —");
     case "materialId":
-      return withList("कौन सा माल —", "Which material —");
+      return withList("कौन सा माल —", "Which material —", "Kaun sa maal —");
     case "tripId":
-      return withList("किस ऑर्डर के लिए —", "Which order —");
+      return withList("किस ऑर्डर के लिए —", "Which order —", "Kis order ke liye —");
     case "quantityTons":
-      return { hi: "कितने टन?", en: "How many tons?" };
+      return { hi: "कितने टन?", en: "How many tons?", hinglish: "Kitne ton?" };
     case "ratePerTon":
-      return { hi: "रेट कितना है, प्रति टन?", en: "What is the rate per ton?" };
+      return { hi: "रेट कितना है, प्रति टन?", en: "What is the rate per ton?", hinglish: "Rate kitna hai, per ton?" };
     case "weightTons":
-      return { hi: "नेट वज़न कितना है?", en: "What is the net weight?" };
+      return { hi: "नेट वज़न कितना है?", en: "What is the net weight?", hinglish: "Net wazan kitna hai?" };
     default:
-      return { hi: "एक बार फिर बताइए?", en: "Could you say that again?" };
+      return { hi: "एक बार फिर बताइए?", en: "Could you say that again?", hinglish: "Ek baar phir bataiye?" };
   }
 }
 
@@ -136,14 +144,14 @@ export function buildClarification(parsed: ParsedCommand, ctx: Pick<ParseContext
       const options = candidates.map((id) => labelFor(field, id, ctx));
       const kind = field === "tripId" ? "WHICH_TRIP" : "AMBIGUOUS";
       const q = question(field, kind, options);
-      return { kind, field, questionHi: q.hi, questionEn: q.en, options };
+      return { kind, field, questionHi: q.hi, questionEn: q.en, questionHinglish: q.hinglish, options };
     }
     if (isMissing) {
       const ids = candidates.length ? candidates : allIds(field, ctx);
       const options = ids.map((id) => labelFor(field, id, ctx));
       const kind = field === "tripId" ? "WHICH_TRIP" : "MISSING";
       const q = question(field, kind, options);
-      return { kind, field, questionHi: q.hi, questionEn: q.en, options };
+      return { kind, field, questionHi: q.hi, questionEn: q.en, questionHinglish: q.hinglish, options };
     }
   }
   return null;

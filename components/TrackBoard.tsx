@@ -1,18 +1,25 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
-import { fmtDateTime, fmtDuration, fmtTime, fmtTons, ROLE_LABELS } from "@/lib/client/format";
+import { fmtDateTime, fmtTime, fmtTons } from "@/lib/client/format";
 import { useNow, useQueryParam } from "@/lib/client/hooks";
 import { usePollingState } from "@/lib/client/StateProvider";
+import { useLang } from "@/lib/i18n";
+import type { StringKey } from "@/lib/i18n/strings";
 import { TRIP_STAGE_LABELS, type Message, type TripEvent, type TripStage, type TripView } from "@/lib/types";
+import { Icon } from "./ui/Icon";
+import { EmptyState } from "./ui/PageTitle";
+import { Plate } from "./ui/Plate";
+import { StageBadge } from "./ui/Stage";
 
-const COLUMNS: { title: string; hi: string; stages: TripStage[] }[] = [
-  { title: "Order", hi: "ऑर्डर", stages: ["ORDERED"] },
-  { title: "Loading", hi: "लोडिंग", stages: ["LOADING"] },
-  { title: "Billing", hi: "बिल", stages: ["BILL_PENDING", "BILLED"] },
-  { title: "In transit", hi: "रास्ते में", stages: ["IN_TRANSIT"] },
-  { title: "At site (weighbridge)", hi: "साइट / कांटा", stages: ["AT_WEIGHBRIDGE", "WEIGHED"] },
-  { title: "Delivered", hi: "पहुँच गया", stages: ["DELIVERED"] },
+const COLUMNS: { key: StringKey; stages: TripStage[]; tone: string }[] = [
+  { key: "track.col.order", stages: ["ORDERED"], tone: "border-t-truck" },
+  { key: "track.col.loading", stages: ["LOADING"], tone: "border-t-truck" },
+  { key: "track.col.billing", stages: ["BILL_PENDING", "BILLED"], tone: "border-t-truck" },
+  { key: "track.col.transit", stages: ["IN_TRANSIT"], tone: "border-t-road" },
+  { key: "track.col.site", stages: ["AT_WEIGHBRIDGE", "WEIGHED"], tone: "border-t-road" },
+  { key: "track.col.delivered", stages: ["DELIVERED"], tone: "border-t-road-dark" },
 ];
 
 /** When the trip entered its current stage (from its events). */
@@ -21,48 +28,69 @@ function stageSince(trip: TripView, events: TripEvent[]): string {
   return e?.createdAt ?? trip.updatedAt;
 }
 
+/** "abhi", "5 min", "1 ghanta 20 min" in the UI language. */
+function useDuration() {
+  const { t } = useLang();
+  return (ms: number) => {
+    if (!Number.isFinite(ms) || ms < 60_000) return t("dur.now");
+    const min = Math.floor(ms / 60_000);
+    if (min < 60) return t("dur.min", { m: min });
+    const h = Math.floor(min / 60);
+    return min % 60 ? t("dur.hmin", { h, m: min % 60 }) : t("dur.h", { h });
+  };
+}
+
 export function TrackBoard() {
   const { data } = usePollingState();
+  const { t } = useLang();
   const now = useNow();
   const fromUrl = useQueryParam("trip");
   const [chosen, setChosen] = useState<string | null | undefined>(undefined);
   const openId = chosen === undefined ? fromUrl : chosen;
 
-  if (!data) return <p className="text-stone-500">Loading…</p>;
-  const openTrip = data.trips.find((t) => t.id === openId) ?? null;
-  const cancelled = data.trips.filter((t) => t.stage === "CANCELLED");
+  if (!data) return <p className="text-muted">{t("common.loading")}</p>;
+  const openTrip = data.trips.find((x) => x.id === openId) ?? null;
+  const cancelled = data.trips.filter((x) => x.stage === "CANCELLED");
+  const live = data.trips.filter((x) => x.stage !== "CANCELLED");
 
   return (
     <div className="flex flex-col gap-4">
-      {data.trips.length === 0 && (
-        <p className="rounded-xl bg-white p-4 text-stone-600">No trips yet — speak an order on the Console. · अभी कोई ट्रिप नहीं।</p>
+      {live.length === 0 ? (
+        <EmptyState
+          title={t("track.emptyTitle")}
+          body={t("track.emptyBody")}
+          action={
+            <Link href="/" className="flex min-h-12 items-center rounded-xl bg-road px-5 font-semibold text-white hover:bg-road-dark">
+              {t("track.goConsole")}
+            </Link>
+          }
+        />
+      ) : (
+        <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+          {COLUMNS.map((col) => {
+            const trips = live.filter((x) => col.stages.includes(x.stage));
+            return (
+              <section key={col.key} aria-label={t(col.key)} className={`flex flex-col gap-2 rounded-2xl border-t-4 bg-card/60 p-2.5 ${col.tone}`}>
+                <h2 className="flex items-center justify-between px-1 font-display text-lg font-bold">
+                  {t(col.key)}
+                  <span className={`rounded-full px-2 text-sm ${trips.length ? "bg-ink text-white" : "bg-surface text-faint"}`}>{trips.length}</span>
+                </h2>
+                {trips.map((x) => (
+                  <TripCard key={x.id} trip={x} since={stageSince(x, data.events)} now={now} onOpen={() => setChosen(x.id)} />
+                ))}
+              </section>
+            );
+          })}
+        </div>
       )}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3 2xl:grid-cols-6">
-        {COLUMNS.map((col) => {
-          const trips = data.trips.filter((t) => col.stages.includes(t.stage));
-          return (
-            <section key={col.title} aria-labelledby={`col-${col.title}`} className="flex flex-col gap-2 rounded-xl bg-stone-200/70 p-3">
-              <h2 id={`col-${col.title}`} className="flex items-baseline justify-between font-bold">
-                <span>
-                  {col.hi} · {col.title}
-                </span>
-                <span className="rounded-full bg-white px-2 text-sm">{trips.length}</span>
-              </h2>
-              {trips.map((t) => (
-                <TripCard key={t.id} trip={t} since={stageSince(t, data.events)} now={now} onOpen={() => setChosen(t.id)} />
-              ))}
-            </section>
-          );
-        })}
-      </div>
       {cancelled.length > 0 && (
-        <details className="rounded-xl bg-white p-3">
-          <summary className="min-h-11 cursor-pointer font-semibold">Cancelled · रद्द ({cancelled.length})</summary>
-          <ul className="mt-2 space-y-1">
-            {cancelled.map((t) => (
-              <li key={t.id}>
-                <button type="button" onClick={() => setChosen(t.id)} className="min-h-11 underline">
-                  {t.customerName} — {t.siteName} · {t.materialName} {fmtTons(t.quantityTons)}
+        <details className="rounded-2xl border border-line bg-card px-4">
+          <summary className="flex min-h-12 cursor-pointer items-center font-semibold">{t("track.cancelled", { n: cancelled.length })}</summary>
+          <ul className="space-y-1 pb-3">
+            {cancelled.map((x) => (
+              <li key={x.id}>
+                <button type="button" onClick={() => setChosen(x.id)} className="min-h-11 text-left underline">
+                  {x.customerName} — {x.siteName} · {x.materialName} {fmtTons(x.quantityTons)}
                 </button>
               </li>
             ))}
@@ -82,36 +110,43 @@ export function TrackBoard() {
 }
 
 function TripCard({ trip, since, now, onOpen }: { trip: TripView; since: string; now: number; onOpen: () => void }) {
+  const { t, lang } = useLang();
+  const dur = useDuration();
   return (
-    <button type="button" onClick={onOpen} className="flex w-full flex-col gap-1 rounded-xl border border-stone-300 bg-white p-3 text-left shadow-sm hover:border-emerald-600">
-      <span className="flex items-baseline justify-between gap-2">
-        <span className="text-lg font-bold">{trip.truckDisplay ?? "No truck yet"}</span>
-        <span className="rounded-full bg-stone-100 px-2 text-sm">{TRIP_STAGE_LABELS[trip.stage].hi}</span>
-      </span>
-      {trip.driverName && <span className="text-sm text-stone-700">🧑‍✈️ {trip.driverName}</span>}
-      <span>
-        {trip.customerName} → {trip.siteName}
-      </span>
-      <span className="text-sm text-stone-600">
+    <button type="button" onClick={onOpen} className="flex w-full flex-col gap-1.5 rounded-xl border border-line bg-card p-3 text-left shadow-sm hover:border-road">
+      <Plate display={trip.truckDisplay} />
+      <span className="font-semibold">{lang === "hi" ? `${trip.customerNameHi} → ${trip.siteNameHi}` : `${trip.customerName} → ${trip.siteName}`}</span>
+      <span className="text-sm text-muted">
         {trip.materialName} · {fmtTons(trip.quantityTons)}
+        {trip.driverName && ` · ${trip.driverName}`}
       </span>
-      {trip.lastLocation && <span className="text-sm">📍 {trip.lastLocation}</span>}
-      {trip.eta && <span className="text-sm">ETA {fmtTime(trip.eta)}</span>}
-      <span className="text-xs text-stone-500">In stage: {now ? fmtDuration(now - Date.parse(since)) : "—"}</span>
+      {trip.lastLocation && (
+        <span className="flex items-center gap-1 text-sm">
+          <Icon name="pin" className="h-4 w-4 text-road" />
+          {trip.lastLocation}
+        </span>
+      )}
+      {trip.eta && <span className="text-sm font-semibold text-road-dark">{t("track.eta", { t: fmtTime(trip.eta) })}</span>}
+      <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 pt-1">
+        <StageBadge stage={trip.stage} />
+        <span className="text-xs text-faint">{now ? t("track.inStage", { d: dur(now - Date.parse(since)) }) : ""}</span>
+      </span>
     </button>
   );
 }
 
-type Entry = { at: string; key: string; who: string; text: string; tone: "event" | "out" | "in" };
+type Entry = { at: string; key: string; who: string; text: string; tone: "event" | "out" | "in"; lang?: string };
 
 function Timeline({ trip, events, messages, onClose }: { trip: TripView; events: TripEvent[]; messages: Message[]; onClose: () => void }) {
+  const { t, tr, lang } = useLang();
+  const stageText = (s: TripStage | null) => (s ? tr(TRIP_STAGE_LABELS[s]) : "");
   const entries: Entry[] = [
     ...events.map(
       (e): Entry => ({
         at: e.createdAt,
         key: e.id,
         who: e.actor,
-        text: e.toStage ? `${e.type.replaceAll("_", " ")}${e.fromStage ? `: ${e.fromStage} → ${e.toStage}` : ` → ${e.toStage}`}` : e.type.replaceAll("_", " "),
+        text: e.toStage ? `${t("track.stageChanged")}: ${e.fromStage ? `${stageText(e.fromStage)} → ` : ""}${stageText(e.toStage)}` : e.type.replaceAll("_", " ").toLowerCase(),
         tone: "event",
       }),
     ),
@@ -119,42 +154,55 @@ function Timeline({ trip, events, messages, onClose }: { trip: TripView; events:
       (m): Entry => ({
         at: m.createdAt,
         key: m.id,
-        who: m.direction === "OUT" ? `→ ${ROLE_LABELS[m.contactRole].en}` : `${ROLE_LABELS[m.contactRole].en} replied`,
-        text: `${m.kind === "VOICE_NOTE" ? "🔊 " : m.kind === "DOCUMENT" ? "📄 " : ""}${m.text}`,
+        who: m.direction === "OUT" ? t("track.sentTo", { role: t(`role.${m.contactRole}`) }) : t("track.replyFrom", { role: t(`role.${m.contactRole}`) }),
+        text: m.contactRole === "OWNER" ? (lang === "hi" ? m.text : lang === "en" ? (m.textEn ?? m.text) : (m.textHinglish ?? m.textEn ?? m.text)) : m.text,
         tone: m.direction === "OUT" ? "out" : "in",
+        lang: m.textLang,
       }),
     ),
   ].sort((a, b) => a.at.localeCompare(b.at) || (a.tone === "event" ? -1 : 1));
 
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="timeline-h" className="fixed inset-0 z-20 flex justify-end bg-black/30" onClick={onClose}>
-      <div className="h-full w-full max-w-xl overflow-y-auto bg-white p-4 shadow-xl" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-start gap-3">
-          <div className="flex-1">
-            <h2 id="timeline-h" className="text-xl font-bold">
-              {trip.truckDisplay ?? "Trip"} · {TRIP_STAGE_LABELS[trip.stage].hi} / {TRIP_STAGE_LABELS[trip.stage].en}
+    <div role="dialog" aria-modal="true" aria-labelledby="timeline-h" className="fixed inset-0 z-30 flex justify-end bg-ink/40" onClick={onClose}>
+      <div className="flex h-full w-full max-w-xl flex-col bg-card shadow-xl" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-start gap-3 border-b border-line p-4">
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <Plate display={trip.truckDisplay} size="lg" />
+              <StageBadge stage={trip.stage} />
+            </div>
+            <h2 id="timeline-h" className="font-display text-xl font-bold">
+              {lang === "hi" ? `${trip.customerNameHi} — ${trip.siteNameHi}` : `${trip.customerName} — ${trip.siteName}`}
             </h2>
-            <p className="text-stone-700">
-              {trip.customerName} — {trip.siteName} · {trip.materialName} {fmtTons(trip.quantityTons)}
+            <p className="text-muted">
+              {trip.materialName} · {fmtTons(trip.quantityTons)}
             </p>
-            <p className="text-sm text-stone-600">
-              Driver: {trip.driverName ?? "—"} · Receiver: {trip.repName} ({trip.repPhone})
+            <p className="text-sm text-muted">
+              {t("track.driver")}: {trip.driverName ?? "—"} · {t("track.receiver")}: {trip.repName} ({trip.repPhone})
             </p>
           </div>
-          <button type="button" onClick={onClose} className="min-h-11 rounded-lg border border-stone-300 px-3" aria-label="Close timeline">
-            ✕
+          <button type="button" onClick={onClose} className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-surface" aria-label={t("common.close")}>
+            <Icon name="close" />
           </button>
         </div>
-        <ol className="mt-4 space-y-2 border-l-2 border-stone-200 pl-4">
-          {entries.map((e) => (
-            <li key={e.key} className={`rounded-lg p-2 ${e.tone === "event" ? "bg-stone-100" : e.tone === "out" ? "bg-sky-50" : "bg-emerald-50"}`}>
-              <p className="text-xs text-stone-500">
-                {fmtDateTime(e.at)} · {e.who}
-              </p>
-              <p>{e.text}</p>
-            </li>
-          ))}
-        </ol>
+        <div className="flex-1 overflow-y-auto p-4">
+          <h3 className="mb-3 font-semibold text-muted">{t("track.history")}</h3>
+          <ol className="relative space-y-3 border-l-2 border-line pl-5">
+            {entries.map((e) => (
+              <li key={e.key} className="relative">
+                <span
+                  className={`absolute top-1.5 -left-[1.6rem] h-3 w-3 rounded-full ring-4 ring-card ${e.tone === "event" ? "bg-ink" : e.tone === "out" ? "bg-road" : "bg-truck"}`}
+                />
+                <p className="text-xs text-faint">
+                  {fmtDateTime(e.at)} · {e.who}
+                </p>
+                <p lang={e.lang} className={e.tone === "event" ? "font-semibold" : ""}>
+                  {e.text}
+                </p>
+              </li>
+            ))}
+          </ol>
+        </div>
       </div>
     </div>
   );

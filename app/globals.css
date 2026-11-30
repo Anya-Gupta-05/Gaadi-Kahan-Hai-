@@ -1,8 +1,43 @@
 @import "tailwindcss";
 
+/*
+ * Design tokens — "highway and number plate".
+ * Highway-sign green for the main action, truck yellow for "needs attention", a white
+ * number plate (with the blue IND strip) wherever a truck number appears. Everything else
+ * stays calm: white cards on a cool grey page, one ink colour for text.
+ */
+@theme {
+  --color-ink: #17202a;
+  --color-muted: #586470;
+  --color-faint: #8a949d;
+  --color-line: #d5dde4;
+  --color-surface: #edf1f4;
+  --color-card: #ffffff;
+
+  --color-road: #0a6b4b;
+  --color-road-dark: #075239;
+  --color-road-tint: #e1f0e9;
+
+  /* Highway palette: slate-blue signboard header, road green for actions, amber for "needs you". */
+  --color-slate: #1e3a5f;
+  --color-slate-dark: #142b47;
+  --color-slate-tint: #e6edf5;
+
+  --color-truck: #e5a50a;
+  --color-truck-tint: #fff3d6;
+  --color-truck-ink: #5a4100;
+
+  --color-danger: #b42318;
+  --color-danger-tint: #fdecea;
+
+  --color-plate-blue: #1d4fa3;
+  --color-chat-bg: #e4eae6;
+  --color-bubble-in: #d3efdf;
+}
+
 @theme inline {
-  --font-sans: var(--font-geist-sans), var(--font-devanagari), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-sans: var(--font-mukta), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-baloo), var(--font-mukta), ui-sans-serif, sans-serif;
 }
 
 /* Large type for a busy owner on a phone: 1rem = 18px, so every Tailwind size scales up. */
@@ -10,15 +45,39 @@ html {
   font-size: 112.5%;
 }
 
+@layer base {
+  h1,
+  h2 {
+    color: var(--color-slate);
+  }
+}
+
 body {
-  background: #f5f5f4; /* stone-100 */
-  color: #1c1917; /* stone-900 */
+  background: var(--color-surface);
+  color: var(--color-ink);
   font-family: var(--font-sans);
   line-height: 1.5;
 }
 
 /* Visible keyboard focus everywhere. */
 :focus-visible {
-  outline: 3px solid #047857;
+  outline: 3px solid var(--color-road);
   outline-offset: 2px;
+}
+
+/* <details> disclosure without the default marker; components draw their own chevron. */
+summary {
+  list-style: none;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

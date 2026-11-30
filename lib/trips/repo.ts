@@ -43,7 +43,7 @@ export function getTrip(db: Db, id: string): Trip | null {
 
 export function requireTrip(db: Db, id: string): Trip {
   const t = getTrip(db, id);
-  if (!t) throw notFound("Trip", id, "ट्रिप नहीं मिली");
+  if (!t) throw notFound("Trip", id, { hi: "ट्रिप नहीं मिली", hinglish: "Trip nahi mili" });
   return t;
 }
 
@@ -86,7 +86,7 @@ export function getBill(db: Db, id: string): Bill | null {
 
 export function requireBill(db: Db, id: string): Bill {
   const b = getBill(db, id);
-  if (!b) throw notFound("Bill", id, "बिल नहीं मिला");
+  if (!b) throw notFound("Bill", id, { hi: "बिल नहीं मिला", hinglish: "Bill nahi mila" });
   return b;
 }
 
@@ -173,7 +173,7 @@ export function getPending(db: Db, id: string): PendingCommand | null {
 
 export function requirePending(db: Db, id: string): PendingCommand {
   const p = getPending(db, id);
-  if (!p) throw notFound("Pending command", id, "यह कमांड नहीं मिली");
+  if (!p) throw notFound("Pending command", id, { hi: "यह कमांड नहीं मिली", hinglish: "Yeh command nahi mili" });
   return p;
 }
 

@@ -1,4 +1,5 @@
 import { CustomersManager } from "@/components/CustomersManager";
+import { PageTitle } from "@/components/ui/PageTitle";
 import { getCatalog, getDb, listCustomersWithSites } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -10,7 +11,7 @@ export default function CustomersPage() {
   const catalog = getCatalog(db);
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-bold">ग्राहक · Customers</h1>
+      <PageTitle k="cust.title" />
       <CustomersManager initial={listCustomersWithSites(db)} weighbridges={catalog.weighbridges} routes={catalog.routes} />
     </div>
   );
