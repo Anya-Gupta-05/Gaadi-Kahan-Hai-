@@ -266,3 +266,14 @@ CLAUDE.md section 12.1 updated to match.
 - **Demo trip 2's last toll is due in real minutes** (like its ETA), so missed-checkpoint follow-ups do not fire as soon as
   the app opens; "Next toll" or auto-run move it on.
 
+## 2026-11-30 — Part 3: missed checkpoints
+
+- **One follow-up at a time per trip:** only the first toll that is neither crossed nor answered is chased, so a silent
+  driver gets one question (and one repeat), not one per toll. After the owner alert the trip stays quiet until the driver
+  replies with a place or a toll is crossed; then the next overdue toll can start a new follow-up. The alert is never
+  repeated for the same checkpoint (`alerted_at`).
+- **Timings in demo minutes** from the toll's expected time: ask at +15, ask again 10 after the first ask, alert 30 after
+  the first ask (if a tick arrives late, the ask-again is skipped rather than sent together with the alert).
+- **A location reply clears every overdue, uncrossed checkpoint** (and crosses the named toll and earlier ones on the
+  trip's route).
+

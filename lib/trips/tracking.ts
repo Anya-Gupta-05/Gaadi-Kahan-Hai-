@@ -8,6 +8,9 @@
  *    and the ones before it count as crossed, and any missed-checkpoint follow-up is cleared.
  *  - auto-run: a flag that POST /api/tick acts on (no background timers): tolls are crossed at
  *    their expected times, then the truck arrives at the weighbridge.
+ *  - missed checkpoints (also from /api/tick): a toll not crossed 15 demo minutes after its time →
+ *    "where are you?" to the driver; no reply 10 minutes later → ask once more; still none 30 minutes
+ *    after the first ask → ONE owner alert with the last known location. A location reply clears it.
  */
 import { demoMinutesToMs } from "../config";
 import * as T from "../channels/templates";
@@ -233,3 +236,57 @@ export function runAutoRuns(tx: Tx): void {
     }
   }
 }
+
+// ── Missed checkpoints ───────────────────────────────────────────────────────
+
+/** Demo minutes (section 15). */
+export const MISSED_AFTER = 15;
+export const ASK_AGAIN_AFTER = 10;
+export const ALERT_AFTER = 30;
+
+/**
+ * Tick step for trips on the road. Only the first toll not yet crossed or answered is followed up,
+ * so a silent driver gets one question per step, not one per toll; once the owner has been alerted
+ * the trip stays quiet until the driver replies or a toll is crossed. Idempotent: every step is
+ * stamped on the checkpoint (asked_at, asked_again_at, alerted_at) and never repeated.
+ */
+export function followUpMissedCheckpoints(tx: Tx): void {
+  const now = Date.parse(tx.now);
+  const due = (iso: string, minutes: number) => now >= Date.parse(iso) + demoMinutesToMs(minutes);
+  for (const trip of listTrips(tx.db).filter((t) => t.stage === "IN_TRANSIT")) {
+    const cp = listCheckpoints(tx.db, trip.id).find((c) => !c.crossedAt && !c.clearedAt);
+    if (!cp || cp.alertedAt) continue;
+    const driver = tx.look.findDriver(trip.driverId);
+    if (!driver) continue;
+    const truck = tx.look.findTruck(trip.truckId)?.display ?? "गाड़ी";
+    const ask = (key: string) =>
+      txSend(tx, { tripId: trip.id, to: tx.look.driverContact(driver), msg: T.whereAreYouToDriver({ driverHi: driver.nameHi }), key, actor: "SYSTEM" });
+
+    if (!cp.askedAt) {
+      if (!due(cp.expectedAt, MISSED_AFTER)) continue;
+      updateCheckpoint(tx.db, trip.id, cp.idx, { askedAt: tx.now });
+      txEvent(tx, { tripId: trip.id, type: "CHECKPOINT_MISSED", actor: "SYSTEM", payload: { toll: cp.name, expectedAt: cp.expectedAt } });
+      ask("checkpoint.ask");
+      txEvent(tx, { tripId: trip.id, type: "DRIVER_PINGED", actor: "SYSTEM", payload: { toll: cp.name, attempt: 1 } });
+      continue;
+    }
+    if (!cp.askedAgainAt && due(cp.askedAt, ASK_AGAIN_AFTER) && !due(cp.askedAt, ALERT_AFTER)) {
+      updateCheckpoint(tx.db, trip.id, cp.idx, { askedAgainAt: tx.now });
+      ask("checkpoint.askAgain");
+      txEvent(tx, { tripId: trip.id, type: "DRIVER_PINGED", actor: "SYSTEM", payload: { toll: cp.name, attempt: 2 } });
+      continue;
+    }
+    if (due(cp.askedAt, ALERT_AFTER)) {
+      updateCheckpoint(tx.db, trip.id, cp.idx, { alertedAt: tx.now, askedAgainAt: cp.askedAgainAt ?? tx.now });
+      txEvent(tx, { tripId: trip.id, type: "OWNER_ALERTED", actor: "SYSTEM", payload: { toll: cp.name, lastLocation: trip.lastLocation } });
+      txSend(tx, {
+        tripId: trip.id,
+        to: tx.look.owner(),
+        msg: T.alertMissedCheckpoint({ truck, driverHi: driver.nameHi, driverEn: driver.name, lastLocation: trip.lastLocation }),
+        key: "alert.missedCheckpoint",
+        actor: "SYSTEM",
+      });
+    }
+  }
+}
+

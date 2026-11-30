@@ -280,3 +280,14 @@ After a phase: `npm run lint` → `npm test` → `npm run build` → update this
 - **Tests:** 383 total (+11 `lib/trips/__tests__/tracking.test.ts`: full flow 30.2 t no alert → delivered, 29.0 t alert
   with both values and 1000 kg, toll refusals, driver location in Roman/Devanagari, auto-run timing and idempotence).
 
+## Part 3 — Missed-checkpoint follow-ups (section 15)
+
+- **Status:** done
+- **Date:** 2026-11-30 19:00 IST
+- **Built:** `followUpMissedCheckpoints` (lib/trips/tracking.ts), run by `POST /api/tick` after auto-run. For trips on the
+  road: toll not crossed 15 demo minutes after its time → driver voice note "रमेश भाई, गाड़ी अभी कहाँ पहुँची?"; no reply
+  10 demo minutes later → asked once more; still none 30 demo minutes after the first ask → ONE owner alert with the last
+  known location (Owner Console Alerts). A driver location reply clears it. Idempotent (each step stamped on the checkpoint).
+- **Tests:** 387 total (+4 `lib/trips/__tests__/checkpoints.test.ts`, controllable clock: exact timing, idempotence,
+  single alert, reply clears, next toll restarts, on-time crossing / auto-run / off-road trips are not chased).
+
