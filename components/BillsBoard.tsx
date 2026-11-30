@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { postJson } from "@/lib/client/api";
+import { getJson, postJson } from "@/lib/client/api";
 import { fmtDateTime, fmtTons, formatRupees } from "@/lib/client/format";
 import { usePollingState } from "@/lib/client/StateProvider";
 import { useLang } from "@/lib/i18n";
 import { needsEwayBill } from "@/lib/billing/calc";
+import type { BillDocument } from "@/lib/billing/document";
 import type { ApproverRole, Bill, BillActionResult, TripView } from "@/lib/types";
 import { Icon } from "./ui/Icon";
 import { EmptyState } from "./ui/PageTitle";
@@ -125,7 +126,8 @@ export function BillsBoard() {
 function ApprovedRow({ bill: b, trip }: { bill: Bill; trip: TripView | undefined }) {
   const { t, lang } = useLang();
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+    <li className="flex flex-col gap-2 px-4 py-3">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
       <div className="min-w-0 flex-1">
         <p className="font-bold tabular-nums">{b.invoiceNumber}</p>
         <p className="truncate">{trip ? (lang === "hi" ? `${trip.customerNameHi} — ${trip.siteNameHi}` : `${trip.customerName} — ${trip.siteName}`) : "—"}</p>
@@ -141,11 +143,87 @@ function ApprovedRow({ bill: b, trip }: { bill: Bill; trip: TripView | undefined
         </p>
         {needsEwayBill(b.total) && <p className="text-sm font-semibold text-truck-ink">{t("bills.eway")}</p>}
       </div>
-      <a href={`/api/bills/${b.id}/pdf`} target="_blank" rel="noreferrer" className="flex min-h-11 items-center gap-2 rounded-xl border-2 border-line px-3 font-semibold hover:border-ink">
-        <Icon name="doc" className="h-5 w-5 text-danger" />
-        {t("bills.pdf")}
-      </a>
+      <div className="flex gap-2">
+        <a href={`/api/bills/${b.id}/pdf`} target="_blank" rel="noreferrer" className="flex min-h-11 items-center gap-2 rounded-xl border-2 border-line px-3 font-semibold hover:border-ink">
+          <Icon name="doc" className="h-5 w-5 text-danger" />
+          {t("bills.pdf")}
+        </a>
+        <a href={`/bills/${b.id}/print`} target="_blank" rel="noreferrer" className="flex min-h-11 items-center rounded-xl border-2 border-line px-3 font-semibold hover:border-ink">
+          {t("bills.print")}
+        </a>
+      </div>
+    </div>
+      {needsEwayBill(b.total) && <EwayPanel billId={b.id} />}
     </li>
+  );
+}
+
+/** Section 12.4 — e-way bill details, each with a copy button. Loaded when opened. */
+function EwayPanel({ billId }: { billId: string }) {
+  const { t } = useLang();
+  const [doc, setDoc] = useState<BillDocument | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [copied, setCopied] = useState<string | null>(null);
+  const load = async () => {
+    if (doc) return;
+    const res = await getJson<BillDocument>(`/api/bills/${billId}/document`);
+    if (res.ok) setDoc(res.data);
+    else setFailed(true);
+  };
+  const copy = async (key: string, value: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(key);
+      setTimeout(() => setCopied((c) => (c === key ? null : c)), 1500);
+    } catch {
+      setCopied(null);
+    }
+  };
+  const part = (title: string, fields: { key: string; label: string; value: string }[]) => (
+    <div className="flex flex-col gap-1.5">
+      <h4 className="text-sm font-bold tracking-wide text-slate uppercase">{title}</h4>
+      <dl className="grid gap-1.5 sm:grid-cols-2">
+        {fields.map((f) => (
+          <div key={f.key} className="flex items-center gap-2 rounded-lg bg-card px-3 py-1.5">
+            <div className="min-w-0 flex-1">
+              <dt className="text-xs text-muted">{f.label}</dt>
+              <dd className="truncate font-semibold tabular-nums">{f.value}</dd>
+            </div>
+            <button
+              type="button"
+              onClick={() => copy(f.key, f.value)}
+              aria-label={`${t("eway.copy")}: ${f.label}`}
+              className="min-h-9 shrink-0 rounded-lg border border-line px-2.5 text-sm font-semibold hover:border-ink"
+            >
+              {copied === f.key ? t("eway.copied") : t("eway.copy")}
+            </button>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+  return (
+    <details onToggle={(e) => (e.currentTarget.open ? void load() : undefined)} className="rounded-xl border border-truck bg-truck-tint/60">
+      <summary className="flex min-h-11 cursor-pointer items-center gap-2 px-3 font-semibold text-truck-ink">
+        <Icon name="doc" className="h-5 w-5" />
+        {t("eway.title")}
+      </summary>
+      <div className="flex flex-col gap-3 px-3 pb-3">
+        <p className="text-sm text-truck-ink">{t("eway.fileNote")}</p>
+        <p className="text-sm font-semibold text-truck-ink">{t("eway.confirmNote")}</p>
+        {failed && <p className="text-sm text-danger">{t("eway.failed")}</p>}
+        {!doc && !failed && <p className="text-sm text-muted">{t("common.loading")}</p>}
+        {doc?.eway && (
+          <>
+            {part(t("eway.partA"), doc.eway.partA)}
+            {part(t("eway.partB"), doc.eway.partB)}
+            <a href="https://ewaybillgst.gov.in" target="_blank" rel="noreferrer" className="self-start text-sm font-semibold text-slate underline underline-offset-4">
+              ewaybillgst.gov.in ↗
+            </a>
+          </>
+        )}
+      </div>
+    </details>
   );
 }
 

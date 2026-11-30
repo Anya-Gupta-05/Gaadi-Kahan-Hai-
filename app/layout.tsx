@@ -29,7 +29,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col">
         <LangProvider initial={lang}>
           <StateProvider>
-            <header className="sticky top-0 z-20 bg-slate text-white shadow-md">
+            <header className="sticky top-0 z-20 bg-slate text-white shadow-md print:hidden">
               <div className="mx-auto flex h-16 w-full max-w-[1500px] items-center gap-3 px-4 sm:px-6">
                 <Link href="/" className="shrink-0">
                   <Brand />
@@ -42,8 +42,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
               </div>
               <OfflineBanner />
             </header>
-            <main className="mx-auto w-full max-w-[1500px] flex-1 px-4 pt-5 pb-24 sm:px-6 md:pb-10">{children}</main>
-            <BottomNav />
+            <main className="mx-auto w-full max-w-[1500px] flex-1 px-4 pt-5 pb-24 sm:px-6 md:pb-10 print:p-0">{children}</main>
+            <div className="print:hidden">
+              <BottomNav />
+            </div>
           </StateProvider>
         </LangProvider>
       </body>

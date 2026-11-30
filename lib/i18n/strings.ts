@@ -258,6 +258,23 @@ export const STRINGS = {
   "bills.rejectConfirm": ["Bill reject karo", "बिल रिजेक्ट करें", "Reject bill"],
   "bills.approvedBy": ["{who} ne approve kiya · {when}", "{who} ने अप्रूव किया · {when}", "Approved by {who} · {when}"],
   "bills.pdf": ["Bill PDF", "बिल PDF", "Bill PDF"],
+  "bills.print": ["Print", "प्रिंट", "Print"],
+  "eway.title": ["E-way bill ki jaankari (copy karo)", "ई-वे बिल की जानकारी (कॉपी करें)", "E-way bill details (copy)"],
+  "eway.fileNote": [
+    "ewaybillgst.gov.in par file karo — ye app sirf jaankari taiyaar karta hai, file nahi karta.",
+    "ewaybillgst.gov.in पर फ़ाइल करें — यह ऐप सिर्फ़ जानकारी तैयार करता है, फ़ाइल नहीं करता।",
+    "File on ewaybillgst.gov.in — this app prepares the details; it does not file.",
+  ],
+  "eway.confirmNote": [
+    "Maal ki keemat (consignment value) apne munim ji se confirm kar lo.",
+    "माल की कीमत (कंसाइनमेंट वैल्यू) अपने मुनीम जी से पक्का कर लें।",
+    "Confirm the consignment value with your accountant.",
+  ],
+  "eway.partA": ["Part A — maal aur bill", "पार्ट A — माल और बिल", "Part A — goods and invoice"],
+  "eway.partB": ["Part B — gaadi", "पार्ट B — गाड़ी", "Part B — vehicle"],
+  "eway.copy": ["Copy", "कॉपी", "Copy"],
+  "eway.copied": ["Copy ho gaya", "कॉपी हो गया", "Copied"],
+  "eway.failed": ["Jaankari nahi mili, page refresh karo.", "जानकारी नहीं मिली, पेज रिफ़्रेश करें।", "Couldn't load the details — refresh the page."],
   "bills.eway": ["E-way bill chahiye (₹50,000 se zyada)", "ई-वे बिल चाहिए (₹50,000 से ज़्यादा)", "E-way bill needed (over ₹50,000)"],
 
   // ── Customers ───────────────────────────────────────────────────────────────

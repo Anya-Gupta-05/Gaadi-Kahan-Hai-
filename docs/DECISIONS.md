@@ -231,3 +231,20 @@ CLAUDE.md section 12.1 updated to match.
   marker under the active tab; road green stays the action colour; amber (`truck`, now #E5A50A) for "needs you"; card
   headers get a soft tint by meaning (slate = lists, green = WhatsApp chats, amber = alerts). Page titles have an amber
   edge marker; h1/h2 are slate. No other colours were added.
+
+## 2026-11-30 — Part 1: bill PDF, print view, e-way bill panel
+
+- **Fonts:** Noto Sans Regular + Bold, static TTF from the Noto project (notofonts/latin-greek-cyrillic, OFL 1.1, licence in
+  `assets/fonts/OFL.txt`), registered in pdfkit so "₹" prints. If the files are ever missing the PDF falls back to
+  Helvetica and "Rs." instead of failing. Found at runtime via `process.cwd()/assets/fonts` (the Docker WORKDIR is /app).
+- **One bill document loader** (`lib/billing/document.ts`) feeds the PDF, the print view and the e-way panel
+  (`GET /api/bills/[id]/document`), so the three never disagree.
+- **Roman text only on the bill:** names/addresses that contain Hindi or another Indian script (a site added by voice in
+  Hindi) are spelled in Roman with the app's transliteration; anything still non-Latin is dropped rather than printed as
+  empty boxes.
+- **Bill date** = approval date (draft date before approval), dd/mm/yyyy in Asia/Kolkata. Drafts print "DRAFT" as the
+  number and as a watermark.
+- **E-way bill:** fields only for APPROVED bills over ₹50,000 (they need the invoice number). Recipient without GSTIN →
+  "URP" (unregistered person), as the portal expects; value = invoice total incl. GST, with "confirm the consignment value
+  with your accountant". Vehicle number without spaces (portal format).
+

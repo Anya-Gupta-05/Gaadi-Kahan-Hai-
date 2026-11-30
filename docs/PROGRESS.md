@@ -213,7 +213,7 @@ After a phase: `npm run lint` → `npm test` → `npm run build` → update this
 
 ## Add customers by voice + demo trips + Highway colours
 
-- **Status:** done (not yet committed)
+- **Status:** done, committed (121178c)
 - **Date:** 2026-11-30 15:10 IST
 - **Why:** the team asked for voice to be the main way to add customers/sites (form as fallback, editable after
   dictation), more (but minimal) colour, and mock chats for the demo.
@@ -234,10 +234,28 @@ After a phase: `npm run lint` → `npm test` → `npm run build` → update this
     Devanagari kanta/route names matched and Devanagari addresses spelled in Roman for the PDF.
   - Then: add customer/site in 10 more Indian languages (`lib/parser/scripts.ts`, `lib/parser/languages.ts`), with a
     language line under the box.
-- **Tests:** 353 total (contacts + choice 37, languages 24). (+24 `contacts.test.ts` incl. the owner's own Hindi-mode sentence and an any-order sentence, +3
-  `demo.test.ts` incl. the section 18 demo on top of the demo trips).
+- **Tests:** 353 total (contacts + choice 37 incl. the owner's own Hindi-mode sentence, languages 24, demo 3 incl. the
+  section 18 demo on top of the demo trips).
   Lint, typecheck and build pass. Screenshots at 1440 px and 390 px: no page errors, no horizontal scroll.
 - **Known issues:** transliteration is a best guess for uncommon names (e.g. "Rakesh" → "रकेश"); edit it on the form.
   Demo trips' toll crossings are written directly (Phase 6 will add the real toll simulation).
 - **Next step:** Phases 5+6.
+
+## Part 1 — Bill PDF, print view, e-way bill panel (Phase 5 remainder)
+
+- **Status:** done
+- **Date:** 2026-11-30 18:20 IST
+- **Built:**
+  - `lib/billing/words.ts`: amount in words, Indian system (1922 → "One Thousand Nine Hundred Twenty Two Rupees Only").
+  - `lib/billing/eway.ts`: `ewayBillRequired` (> ₹50,000) and `ewayBillFields` (Part A / Part B).
+  - `lib/billing/document.ts`: one loader for everything printed on a bill (PDF, print view, e-way panel); Roman-only text.
+  - `lib/billing/pdf.ts` + `GET /api/bills/[id]/pdf`: pdfkit A4 invoice with Noto Sans (₹), DRAFT watermark, CGST/SGST or
+    IGST, round off, amount in words, signature lines; 404 JSON for unknown ids. `GET /api/bills/[id]/document` (JSON).
+  - `/bills/[id]/print`: printable page (app header/tabs hidden on paper), linked from the Bills screen.
+  - Bills screen: Print link; e-way bill panel on approved bills over ₹50,000 with copy buttons, the "does not file" and
+    "confirm with your accountant" notes.
+  - `assets/fonts`: Noto Sans Regular + Bold (static TTF) + OFL.txt; copied into the Docker image by `COPY . .`.
+- **Checked:** PDFs for 30 t × ₹61 at Kolar Road (₹1,922, CGST/SGST), the Nagpur site (IGST ₹91.50) and 30 t × ₹1,700
+  (₹53,550, e-way panel) opened as images: ₹ sign, numbers and alignment correct. In Docker the PDF embeds Noto Sans.
+- **Tests:** 379 total (+26 `lib/billing/__tests__/document.test.ts`).
 
