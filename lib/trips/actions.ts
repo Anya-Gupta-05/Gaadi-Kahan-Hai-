@@ -208,9 +208,9 @@ export function arriveAtWeighbridge(tx: Tx, tripId: string, actor: Actor = "SYST
   const truck = tx.look.truck(trip.truckId).display;
   const driver = tx.look.driver(trip.driverId);
   const rep = tx.look.receiverRep(site);
-  if (wb) txSend(tx, { tripId, to: tx.look.weighbridgeContact(wb), msg: T.arrivalToOperator({ operatorNameHi: wb.operatorNameHi, truck }), key: "arrival.weighbridge", actor });
-  txSend(tx, { tripId, to: rep, msg: T.arrivalToRep({ repName: rep.nameHi, truck }), key: "arrival.receiver", actor });
-  txSend(tx, { tripId, to: tx.look.driverContact(driver), msg: T.arrivalToDriver({ driverHi: driver.nameHi }), key: "arrival.driver", actor });
+  if (wb) txSend(tx, { tripId, to: tx.look.weighbridgeContact(wb), msg: T.arrivalToOperator({ operatorNameHi: wb.operatorNameHi, truck, en: { operator: wb.operatorName } }), key: "arrival.weighbridge", actor });
+  txSend(tx, { tripId, to: rep, msg: T.arrivalToRep({ repName: rep.nameHi, truck, en: { rep: rep.name } }), key: "arrival.receiver", actor });
+  txSend(tx, { tripId, to: tx.look.driverContact(driver), msg: T.arrivalToDriver({ driverHi: driver.nameHi, en: { driver: driver.name } }), key: "arrival.driver", actor });
   return trip;
 }
 
@@ -233,8 +233,8 @@ export function recordWeight(tx: Tx, tripId: string, weightTons: number, actor: 
   const rep = tx.look.receiverRep(site);
   const driver = tx.look.driver(trip.driverId);
   const truck = tx.look.truck(trip.truckId).display;
-  txSend(tx, { tripId, to: rep, msg: T.weightToRep({ repName: rep.nameHi, truck, weightTons }), key: "weight.receiver", actor });
-  txSend(tx, { tripId, to: tx.look.driverContact(driver), msg: T.weightToDriver({ driverHi: driver.nameHi, weightTons }), key: "weight.driver", actor });
+  txSend(tx, { tripId, to: rep, msg: T.weightToRep({ repName: rep.nameHi, truck, weightTons, en: { rep: rep.name } }), key: "weight.receiver", actor });
+  txSend(tx, { tripId, to: tx.look.driverContact(driver), msg: T.weightToDriver({ driverHi: driver.nameHi, weightTons, en: { driver: driver.name } }), key: "weight.driver", actor });
   const mismatch = Math.abs(weightTons - billed) / billed > 0.01;
   if (mismatch) {
     const diffKg = Math.round((weightTons - billed) * 1000);

@@ -6,6 +6,7 @@ import type Database from "better-sqlite3";
 import { getCapabilities } from "../config";
 import { getCatalog, nowIso } from "../db";
 import { CHAT_ROLES, type Bill, type ChatRole, type Contact, type StateResponse, type Trip, type TripView } from "../types";
+import { toDevanagari } from "../parser/translit";
 import { makeLookup, type Lookup } from "./lookup";
 import { eventsSince, listBills, listOpenPending, listTrips, messagesSince, ownerAlerts } from "./repo";
 import { allCheckpoints, autoRunTripIds, type Checkpoint } from "./tracking";
@@ -27,10 +28,14 @@ export function toTripView(t: Trip, look: Lookup, bills: Bill[], checkpoints: Ch
     siteName: site.name,
     siteNameHi: site.nameHi,
     materialName: look.material(t.materialId).name,
+    materialNameHi: look.material(t.materialId).nameHi,
     truckDisplay: truck?.display ?? null,
     driverName: driver?.name ?? null,
+    driverNameHi: driver?.nameHi ?? null,
     driverPhone: driver?.phone ?? null,
     repName: rep.name,
+    repNameHi: rep.nameHi,
+    lastLocationHi: placeHi(look, t.lastLocation),
     repPhone: rep.phone ?? "",
     billId: latest?.id ?? null,
     billStatus: latest?.status ?? null,
@@ -39,6 +44,14 @@ export function toTripView(t: Trip, look: Lookup, bills: Bill[], checkpoints: Ch
     weighbridgeId: site.weighbridgeId,
     weighbridgeName: look.findWeighbridge(site.weighbridgeId)?.name ?? null,
   };
+}
+
+/** Devanagari for a last location: a toll point's Hindi name, "प्लांट", or the name transliterated. */
+function placeHi(look: Lookup, place: string | null): string | null {
+  if (!place) return null;
+  if (place === "Plant") return "प्लांट";
+  for (const r of look.catalog.routes) for (const p of r.tollPoints) if (p.name === place) return p.nameHi;
+  return toDevanagari(place);
 }
 
 /** One chat per driver, per site (receiver rep), per weighbridge and per customer main number. */

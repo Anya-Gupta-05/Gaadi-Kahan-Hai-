@@ -284,3 +284,9 @@ CLAUDE.md section 12.1 updated to match.
   paid AI calls. The only setting left is `DEMO_TIME_SCALE`; capabilities report `parser: "RULES"` only. The rule parser
   remains the whole "text → actions" path, as the judges run it.
 
+## 2026-11-30 — Owner screens follow the UI language
+
+- **Messages keep their Hindi original and carry English + Hinglish versions.** Contacts receive the Hindi (Chats shows
+  exactly that); the owner's trip timeline shows the version for the selected language. Inbound replies have no
+  translation and are shown as written. Addresses stay as stored (Roman), since the bill PDF needs Roman text.
+

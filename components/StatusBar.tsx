@@ -41,11 +41,10 @@ export function LangSwitch() {
  * confirm step. Kept out of the way: the owner never needs it during a trip.
  */
 export function SettingsMenu() {
-  const { data, refresh } = usePollingState();
+  const { refresh } = usePollingState();
   const { t } = useLang();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
-  const caps = data?.capabilities;
 
   async function reset() {
     setBusy(true);

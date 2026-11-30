@@ -73,6 +73,16 @@ describe("full flow: dispatch → 2 tolls → weighbridge → weight → deliver
     ]);
     // Operator addressed by his Devanagari name.
     expect(a.messages[0].text).toBe("बबलू जी, MP 20 GA 3333 कांटे पर पहुँच गई है। नेट वज़न भेज दीजिए।");
+    // Every message also carries English and Hinglish, for the timeline in the selected UI language.
+    expect(a.messages[0]).toMatchObject({
+      textEn: "Bablu, MP 20 GA 3333 has reached the weighbridge. Please send the net weight.",
+      textHinglish: "Bablu ji, MP 20 GA 3333 kaante par pahunch gayi hai. Net wazan bhej dijiye.",
+    });
+    expect(t1.messages[0].textEn).toMatch(/^Truck MP 20 GA 3333 has crossed the Dewas toll\./);
+    const sent = messagesSince(db).filter((m) => m.tripId === id && m.direction === "OUT" && m.contactRole !== "OWNER");
+    expect(sent.length).toBeGreaterThan(5);
+    expect(sent.every((m) => m.textEn && m.textHinglish && !/[\u0900-\u097F]/.test(m.textEn))).toBe(true);
+    expect(sent.find((m) => m.contactRole === "RECEIVER_REP")?.textEn).toContain("Hello Anil Tiwari");
 
     // Weight from the weighbridge chat: within 1% → no owner alert.
     const w = handleSimulatorReply(db, { contactRole: "WEIGHBRIDGE", contactId: "wb_1", text: "MP 20 3333 net 30.2 ton" }, now());

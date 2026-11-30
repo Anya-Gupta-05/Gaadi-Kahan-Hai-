@@ -274,7 +274,7 @@ function DraftCard({
         <p className="font-display text-lg font-bold">
           {trip ? (lang === "hi" ? `${trip.customerNameHi} — ${trip.siteNameHi}` : `${trip.customerName} — ${trip.siteName}`) : "—"}
         </p>
-        <p className="text-sm text-muted">{trip?.materialName}</p>
+        <p className="text-sm text-muted">{lang === "hi" ? trip?.materialNameHi : trip?.materialName}</p>
       </div>
       <dl className="space-y-0.5">
         {row(t("bills.qty"), fmtTons(bill.quantityTons))}

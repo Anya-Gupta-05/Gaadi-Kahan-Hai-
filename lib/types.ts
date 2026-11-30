@@ -667,11 +667,16 @@ export const TripViewSchema = TripSchema.extend({
   siteName: z.string(),
   siteNameHi: z.string(),
   materialName: z.string(),
+  materialNameHi: z.string(),
   truckDisplay: z.string().nullable(),
   driverName: z.string().nullable(),
+  driverNameHi: z.string().nullable(),
   driverPhone: z.string().nullable(),
   /** Effective receiver rep (site rep or customer default). */
   repName: z.string(),
+  repNameHi: z.string(),
+  /** lastLocation in Devanagari (toll points have Hindi names; anything else is transliterated). */
+  lastLocationHi: z.string().nullable(),
   repPhone: z.string(),
   /** Latest bill for the trip, if any. */
   billId: BillIdSchema.nullable(),

@@ -24,22 +24,28 @@ function orderInfo(look: Lookup, p: OrderParts) {
   const customer = look.customer(p.customerId);
   const site = look.site(p.siteId);
   const material = look.material(p.materialId);
-  return { customer, site, material, info: { materialHi: material.nameHi, quantityTons: p.quantityTons, customerHi: customer.nameHi, siteHi: site.nameHi } };
+  return {
+    customer,
+    site,
+    material,
+    info: { materialHi: material.nameHi, quantityTons: p.quantityTons, customerHi: customer.nameHi, siteHi: site.nameHi },
+    en: { customer: customer.name, site: site.name, material: material.name },
+  };
 }
 
 /** ORDERED: order confirmation to the site's receiver rep. */
 export function planOrder(look: Lookup, p: OrderParts & { expectedAt: string | null }, now: string): Planned[] {
-  const { site, info } = orderInfo(look, p);
+  const { site, info, en } = orderInfo(look, p);
   const rep = look.receiverRep(site);
-  return [{ key: KEYS.orderReceiver, to: rep, msg: T.orderConfirmationToRep({ ...info, repName: rep.nameHi, expectedAt: p.expectedAt, now }) }];
+  return [{ key: KEYS.orderReceiver, to: rep, msg: T.orderConfirmationToRep({ ...info, en: { ...en, rep: rep.name }, repName: rep.nameHi, expectedAt: p.expectedAt, now }) }];
 }
 
 /** LOADING: voice note to the driver. */
 export function planLoading(look: Lookup, p: OrderParts & { truckId: string; driverId: string }): Planned[] {
-  const { info } = orderInfo(look, p);
+  const { info, en } = orderInfo(look, p);
   const driver = look.driver(p.driverId);
   const truck = look.truck(p.truckId);
-  return [{ key: KEYS.loadingDriver, to: look.driverContact(driver), msg: T.loadingToDriver({ ...info, driverHi: driver.nameHi, truck: truck.display }) }];
+  return [{ key: KEYS.loadingDriver, to: look.driverContact(driver), msg: T.loadingToDriver({ ...info, en: { ...en, driver: driver.name }, driverHi: driver.nameHi, truck: truck.display }) }];
 }
 
 /** IN_TRANSIT: voice note to the driver (where, whom) + text to the receiver rep (truck, driver, ETA). */
@@ -53,16 +59,17 @@ export function planDispatch(
   const driver = look.driver(p.driverId);
   const truck = look.truck(p.truckId);
   const rep = look.receiverRep(site);
+  const en = { driver: driver.name, customer: customer.name, site: site.name, rep: rep.name };
   return [
     {
       key: KEYS.dispatchDriver,
       to: look.driverContact(driver),
-      msg: T.dispatchToDriver({ driverHi: driver.nameHi, customerHi: customer.nameHi, siteHi: site.nameHi, address: `${site.address} ${site.pin}`, repName: rep.nameHi, repPhone: rep.phone ?? "" }),
+      msg: T.dispatchToDriver({ driverHi: driver.nameHi, customerHi: customer.nameHi, siteHi: site.nameHi, address: `${site.address} ${site.pin}`, repName: rep.nameHi, repPhone: rep.phone ?? "", en }),
     },
     {
       key: KEYS.dispatchReceiver,
       to: rep,
-      msg: T.dispatchToRep({ repName: rep.nameHi, truck: truck.display, driverHi: driver.nameHi, driverPhone: driver.phone, eta: p.eta, now }),
+      msg: T.dispatchToRep({ repName: rep.nameHi, truck: truck.display, driverHi: driver.nameHi, driverPhone: driver.phone, eta: p.eta, now, en }),
     },
   ];
 }

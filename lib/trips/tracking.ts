@@ -117,7 +117,7 @@ export function crossToll(tx: Tx, tripId: string, actor: Actor = "OWNER", name?:
   const trip = txTrip(tx, updateTrip(tx.db, tripId, { lastLocation: cp.name, eta }, tx.now));
   txEvent(tx, { tripId, type: "TOLL_CROSSED", actor, payload: { toll: cp.name, index: cp.idx, eta } });
   const rep = tx.look.receiverRep(tx.look.site(trip.siteId));
-  txSend(tx, { tripId, to: rep, msg: T.tollUpdateToRep({ truck, tollHi: cp.nameHi, eta, now: tx.now }), key: "toll.receiver", actor });
+  txSend(tx, { tripId, to: rep, msg: T.tollUpdateToRep({ truck, tollHi: cp.nameHi, eta, now: tx.now, en: { toll: cp.name } }), key: "toll.receiver", actor });
   return { trip, checkpoint: { ...cp, crossedAt: tx.now } };
 }
 
@@ -260,7 +260,7 @@ export function followUpMissedCheckpoints(tx: Tx): void {
     if (!driver) continue;
     const truck = tx.look.findTruck(trip.truckId)?.display ?? "गाड़ी";
     const ask = (key: string) =>
-      txSend(tx, { tripId: trip.id, to: tx.look.driverContact(driver), msg: T.whereAreYouToDriver({ driverHi: driver.nameHi }), key, actor: "SYSTEM" });
+      txSend(tx, { tripId: trip.id, to: tx.look.driverContact(driver), msg: T.whereAreYouToDriver({ driverHi: driver.nameHi, en: { driver: driver.name } }), key, actor: "SYSTEM" });
 
     if (!cp.askedAt) {
       if (!due(cp.expectedAt, MISSED_AFTER)) continue;

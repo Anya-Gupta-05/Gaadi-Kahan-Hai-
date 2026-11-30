@@ -80,7 +80,7 @@ export function handleSimulatorReply(db: Db, body: SimulatorReplyBody, now: stri
       now,
     );
     const respond = (msg: Rendered, tripId: string | null): Message =>
-      recordMessage(db, { tripId, contactRole: chat.contactRole, contactId: chat.contactId, text: msg.text, textLang: msg.textLang, kind: msg.kind }, now);
+      recordMessage(db, { tripId, contactRole: chat.contactRole, contactId: chat.contactId, text: msg.text, textLang: msg.textLang, kind: msg.kind, textEn: msg.textEn ?? null, textHinglish: msg.textHinglish ?? null }, now);
 
     if (chat.contactRole === "DRIVER") {
       // Checked before any intent: "nikal gaye" here means he passed a place, not a dispatch.
@@ -88,7 +88,7 @@ export function handleSimulatorReply(db: Db, body: SimulatorReplyBody, now: stri
       const place = trip ? placeInText(look, body.text, look.site(trip.siteId).routeId) : null;
       if (trip && place) {
         recordLocation(makeTx(db, now), trip.id, place, "DRIVER");
-        const msg = reply.locationNoted({ placeHi: place.nameHi });
+        const msg = reply.locationNoted({ placeHi: place.nameHi, place: place.name });
         respond(msg, trip.id);
         return { inbound, result: { kind: "INFO", textHi: msg.text, textEn: `Location noted: ${place.name}`, textHinglish: `Location note kar li: ${place.name}`, tripId: trip.id, heard: body.text } };
       }

@@ -302,3 +302,15 @@ After a phase: `npm run lint` → `npm test` → `npm run build` → update this
 - **Checked:** clean clone from GitHub → `docker compose up --build` with no `.env` → main screen at :3000 (see below).
 - **Tests:** 387 total.
 
+## Trip timeline in the selected language
+
+- **Status:** done
+- **Date:** 2026-11-30 19:40 IST
+- **Why:** the Trucks timeline mixed English event names and Hindi message text whatever the UI language.
+- **Built:** every outgoing message template now also returns English and Hinglish (stored in `text_en` /
+  `text_hinglish`, already in the schema); English names are passed from the callers (fallback: the Hindi name spelled in
+  Roman). The timeline shows each message in the selected language (contacts still receive the Hindi text, as in Chats),
+  event labels and actors from translated strings (toll names in Devanagari for हिंदी), and Hindi material / driver /
+  receiver / location names on the cards and in the header. Contact replies are shown as typed.
+- **Tests:** 387 (tracking test checks English/Hinglish on every outgoing message of a full trip).
+

@@ -42,7 +42,7 @@ function useDuration() {
 
 export function TrackBoard() {
   const { data } = usePollingState();
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const now = useNow();
   const fromUrl = useQueryParam("trip");
   const [chosen, setChosen] = useState<string | null | undefined>(undefined);
@@ -90,7 +90,7 @@ export function TrackBoard() {
             {cancelled.map((x) => (
               <li key={x.id}>
                 <button type="button" onClick={() => setChosen(x.id)} className="min-h-11 text-left underline">
-                  {x.customerName} — {x.siteName} · {x.materialName} {fmtTons(x.quantityTons)}
+                  {lang === "hi" ? `${x.customerNameHi} — ${x.siteNameHi} · ${x.materialNameHi}` : `${x.customerName} — ${x.siteName} · ${x.materialName}`} {fmtTons(x.quantityTons)}
                 </button>
               </li>
             ))}
@@ -117,13 +117,13 @@ function TripCard({ trip, since, now, onOpen }: { trip: TripView; since: string;
       <Plate display={trip.truckDisplay} />
       <span className="font-semibold">{lang === "hi" ? `${trip.customerNameHi} → ${trip.siteNameHi}` : `${trip.customerName} → ${trip.siteName}`}</span>
       <span className="text-sm text-muted">
-        {trip.materialName} · {fmtTons(trip.quantityTons)}
-        {trip.driverName && ` · ${trip.driverName}`}
+        {lang === "hi" ? trip.materialNameHi : trip.materialName} · {fmtTons(trip.quantityTons)}
+        {trip.driverName && ` · ${lang === "hi" ? (trip.driverNameHi ?? trip.driverName) : trip.driverName}`}
       </span>
       {trip.lastLocation && (
         <span className="flex items-center gap-1 text-sm">
           <Icon name="pin" className="h-4 w-4 text-road" />
-          {trip.lastLocation}
+          {lang === "hi" ? (trip.lastLocationHi ?? trip.lastLocation) : trip.lastLocation}
         </span>
       )}
       {trip.eta && <span className="text-sm font-semibold text-road-dark">{t("track.eta", { t: fmtTime(trip.eta) })}</span>}
@@ -137,29 +137,54 @@ function TripCard({ trip, since, now, onOpen }: { trip: TripView; since: string;
 
 type Entry = { at: string; key: string; who: string; text: string; tone: "event" | "out" | "in"; lang?: string };
 
+/**
+ * One trip's history in the selected UI language: step changes and events from labels, messages in
+ * their Hindi / English / Hinglish version (what the contact received is the Hindi one, in Chats).
+ * Replies typed by contacts are shown as they were written.
+ */
 function Timeline({ trip, events, messages, onClose }: { trip: TripView; events: TripEvent[]; messages: Message[]; onClose: () => void }) {
-  const { t, tr, lang } = useLang();
+  const { t, tr, lang, pick } = useLang();
   const stageText = (s: TripStage | null) => (s ? tr(TRIP_STAGE_LABELS[s]) : "");
+  /** A toll/place name from an event payload, in Devanagari when Hindi is selected. */
+  const place = (name: unknown) => {
+    const n = typeof name === "string" ? name : "";
+    return lang === "hi" ? (trip.tolls.find((x) => x.name === n)?.nameHi ?? n) : n;
+  };
+  const eventText = (e: TripEvent): string => {
+    if (e.type === "STAGE_CHANGED" && e.toStage) return `${t("track.stageChanged")}: ${e.fromStage ? `${stageText(e.fromStage)} → ` : ""}${stageText(e.toStage)}`;
+    const p = (e.payload ?? {}) as Record<string, unknown>;
+    const num = (v: unknown) => (typeof v === "number" ? v.toLocaleString("en-IN") : "");
+    return t(`event.${e.type}` as StringKey, {
+      toll: place(p.toll),
+      place: place(p.place),
+      total: num(p.total),
+      invoice: typeof p.invoiceNumber === "string" ? p.invoiceNumber : "",
+      weight: num(p.weightTons),
+      kg: typeof p.diffKg === "number" ? Math.abs(p.diffKg).toLocaleString("en-IN") : "",
+    });
+  };
   const entries: Entry[] = [
     ...events.map(
       (e): Entry => ({
         at: e.createdAt,
         key: e.id,
-        who: e.actor,
-        text: e.toStage ? `${t("track.stageChanged")}: ${e.fromStage ? `${stageText(e.fromStage)} → ` : ""}${stageText(e.toStage)}` : e.type.replaceAll("_", " ").toLowerCase(),
+        who: t(`actor.${e.actor}` as StringKey),
+        text: eventText(e),
         tone: "event",
       }),
     ),
-    ...messages.map(
-      (m): Entry => ({
+    ...messages.map((m): Entry => {
+      const translated = m.direction === "OUT" && (m.textEn || m.textHinglish);
+      const text = translated ? pick(m.text, m.textEn ?? m.text, m.textHinglish ?? m.textEn ?? m.text) : m.text;
+      return {
         at: m.createdAt,
         key: m.id,
         who: m.direction === "OUT" ? t("track.sentTo", { role: t(`role.${m.contactRole}`) }) : t("track.replyFrom", { role: t(`role.${m.contactRole}`) }),
-        text: m.contactRole === "OWNER" ? (lang === "hi" ? m.text : lang === "en" ? (m.textEn ?? m.text) : (m.textHinglish ?? m.textEn ?? m.text)) : m.text,
+        text,
         tone: m.direction === "OUT" ? "out" : "in",
-        lang: m.textLang,
-      }),
-    ),
+        lang: translated && lang !== "hi" ? "en" : m.textLang,
+      };
+    }),
   ].sort((a, b) => a.at.localeCompare(b.at) || (a.tone === "event" ? -1 : 1));
 
   return (
@@ -175,10 +200,10 @@ function Timeline({ trip, events, messages, onClose }: { trip: TripView; events:
               {lang === "hi" ? `${trip.customerNameHi} — ${trip.siteNameHi}` : `${trip.customerName} — ${trip.siteName}`}
             </h2>
             <p className="text-muted">
-              {trip.materialName} · {fmtTons(trip.quantityTons)}
+              {lang === "hi" ? trip.materialNameHi : trip.materialName} · {fmtTons(trip.quantityTons)}
             </p>
             <p className="text-sm text-muted">
-              {t("track.driver")}: {trip.driverName ?? "—"} · {t("track.receiver")}: {trip.repName} ({trip.repPhone})
+              {t("track.driver")}: {(lang === "hi" ? trip.driverNameHi : trip.driverName) ?? "—"} · {t("track.receiver")}: {lang === "hi" ? trip.repNameHi : trip.repName} ({trip.repPhone})
             </p>
           </div>
           <button type="button" onClick={onClose} className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-surface" aria-label={t("common.close")}>
