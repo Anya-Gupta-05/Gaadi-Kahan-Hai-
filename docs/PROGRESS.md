@@ -365,3 +365,13 @@ After a phase: `npm run lint` → `npm test` → `npm run build` → update this
   (50 kg); per-material GST labels on card, Bills, PDF, print; Console example chips for steel and cement; README rows.
 - **Tests:** 416 (+15 `lib/parser/__tests__/materials.test.ts`, incl. every deck sentence and the ₹52,000/t bill → ₹6,13,600).
 
+## Wispr Flow text not arriving on Customers
+
+- **Status:** done
+- **Date:** 2026-11-30 22:00 IST
+- **Cause:** Wispr Flow types where the cursor is; the Customers box was not selected on load (the Console's is), so
+  Flow had no field and kept the words in its own window.
+- **Fix:** the visible Customers box is selected on load and on the Party/Site switch (computers only); text pasted
+  while no field is selected goes into the voice box (Console and Customers), so Cmd+V after Flow always lands; a tip
+  under each box says so. Checked in Chrome: focus on load and tab switch, stray paste lands, normal field paste untouched.
+

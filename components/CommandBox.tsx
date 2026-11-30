@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode, Ref } from "react";
+import { useEffect, useRef, type ReactNode, type Ref } from "react";
 import { useLang } from "@/lib/i18n";
 import { Icon } from "./ui/Icon";
 
@@ -20,7 +20,15 @@ type Props = {
   textareaRef?: Ref<HTMLTextAreaElement>;
   /** Chat reply style: the label is visually hidden and the button sits beside the box. */
   compact?: boolean;
+  /**
+   * Text pasted while no text field is selected goes into this box. When Wispr Flow has no field to
+   * type into, it keeps the words (usually on the clipboard); Cmd+V anywhere on the page then lands here.
+   */
+  catchStrayPaste?: boolean;
 };
+
+const isEditable = (el: Element | null) =>
+  !!el && (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement || (el as HTMLElement).isContentEditable);
 
 /**
  * The text box that the Wispr Flow app (or the keyboard) types into. Speaking is done with the Wispr
@@ -28,8 +36,26 @@ type Props = {
  * is kept for later) — so the box says how to speak with Flow. Enter submits, Shift+Enter adds a new
  * line; IME composition (Hindi keyboards) is respected.
  */
-export function CommandBox({ id, label, hint, value, onChange, onSubmit, busy, autoFocus, rows = 3, placeholder, textareaRef, compact = false }: Props) {
+export function CommandBox({ id, label, hint, value, onChange, onSubmit, busy, autoFocus, rows = 3, placeholder, textareaRef, compact = false, catchStrayPaste = false }: Props) {
   const { t } = useLang();
+  const latest = useRef({ value, onChange });
+  useEffect(() => {
+    latest.current = { value, onChange };
+  });
+  useEffect(() => {
+    if (!catchStrayPaste) return;
+    const onPaste = (e: ClipboardEvent) => {
+      if (isEditable(document.activeElement)) return; // a real field is selected: normal paste
+      const text = e.clipboardData?.getData("text/plain")?.trim();
+      if (!text) return;
+      e.preventDefault();
+      const { value: v, onChange: set } = latest.current;
+      set(v.trim() ? `${v.trim()} ${text}` : text);
+      (document.getElementById(id) as HTMLTextAreaElement | null)?.focus();
+    };
+    document.addEventListener("paste", onPaste);
+    return () => document.removeEventListener("paste", onPaste);
+  }, [catchStrayPaste, id]);
 
   const submit = () => {
     const text = value.trim();
@@ -109,6 +135,7 @@ export function CommandBox({ id, label, hint, value, onChange, onSubmit, busy, a
             <div className="flex min-w-0 flex-col gap-0.5 text-sm">
               <p className="font-bold">{t("cmd.wisprTitle")}</p>
               <p>{t("cmd.wisprSteps")}</p>
+              <p className="text-road-dark/80">{t("cmd.wisprPaste")}</p>
               <p className="text-road-dark/80">
                 {t("cmd.wisprGet")}{" "}
                 <a href="https://wisprflow.ai" target="_blank" rel="noreferrer" className="font-semibold underline underline-offset-2">

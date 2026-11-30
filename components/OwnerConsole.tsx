@@ -150,6 +150,7 @@ export function OwnerConsole() {
           onSubmit={submit}
           busy={busy}
           autoFocus
+          catchStrayPaste
           rows={3}
           placeholder={t("cmd.placeholder")}
           textareaRef={box}

@@ -60,6 +60,11 @@ export const STRINGS = {
     "ऐप नहीं है? इंस्टॉल करके भाषा में Hinglish या Hindi चुनिए:",
     "Don't have it? Install it and pick Hinglish or Hindi as the language:",
   ],
+  "cmd.wisprPaste": [
+    "Wispr par text dikha par yahan nahi aaya? Box mein click karke Cmd+V (Windows: Ctrl+V) dabaiye.",
+    "Wispr पर टेक्स्ट दिखा पर यहाँ नहीं आया? बॉक्स में क्लिक करके Cmd+V (Windows: Ctrl+V) दबाइए।",
+    "Wispr showed the text but it didn't arrive? Click in the box and press Cmd+V (Windows: Ctrl+V).",
+  ],
   "cmd.wisprShort": ["Wispr Flow app se boliye, phir Enter", "Wispr Flow ऐप से बोलिए, फिर Enter", "Speak with the Wispr Flow app, then press Enter"],
   "cmd.keys": ["Enter = bhejo · Shift+Enter = nayi line", "Enter = भेजें · Shift+Enter = नई लाइन", "Enter = send · Shift+Enter = new line"],
 

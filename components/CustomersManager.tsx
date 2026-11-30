@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { getJson, postJson } from "@/lib/client/api";
 import { useLang } from "@/lib/i18n";
 import type { StringKey } from "@/lib/i18n/strings";
@@ -303,10 +303,10 @@ function AddPanel(props: { customers: CustomerWithSites[]; weighbridges: Weighbr
       )}
       {/* Both stay mounted so switching tabs keeps what was said. A site picked above remounts the site form, filled in. */}
       <div hidden={kind !== "customer"}>
-        <VoiceAdd kind="customer" {...props} onSaved={onSaved} />
+        <VoiceAdd kind="customer" active={kind === "customer"} {...props} onSaved={onSaved} />
       </div>
       <div hidden={kind !== "site"}>
-        <VoiceAdd key={prefill?.nonce ?? 0} kind="site" {...props} onSaved={onSaved} prefill={prefill} />
+        <VoiceAdd key={prefill?.nonce ?? 0} kind="site" active={kind === "site"} {...props} onSaved={onSaved} prefill={prefill} />
       </div>
     </section>
   );
@@ -314,6 +314,7 @@ function AddPanel(props: { customers: CustomerWithSites[]; weighbridges: Weighbr
 
 function VoiceAdd({
   kind,
+  active,
   customers,
   weighbridges,
   routes,
@@ -322,6 +323,8 @@ function VoiceAdd({
   prefill = null,
 }: {
   kind: ContactKind;
+  /** The visible tab: its box is selected so Wispr Flow can type into it straight away. */
+  active: boolean;
   customers: CustomerWithSites[];
   weighbridges: Weighbridge[];
   routes: Route[];
@@ -335,6 +338,12 @@ function VoiceAdd({
   const empty: Values = Object.fromEntries(fields.map((f) => [f.key, f.key === "stateCode" ? "23" : ""]));
 
   const [text, setText] = useState("");
+  const box = useRef<HTMLTextAreaElement>(null);
+  // Select the visible box (computers only: on phones it would pop up the keyboard), so Wispr Flow
+  // has a field to type into the moment the page opens or the tab changes.
+  useEffect(() => {
+    if (active && window.matchMedia("(pointer: fine)").matches) box.current?.focus({ preventScroll: true });
+  }, [active]);
   const [parsing, setParsing] = useState(false);
   const [open, setOpen] = useState(Boolean(prefill));
   const [values, setValues] = useState<Values>(() => ({ ...empty, ...prefill?.values }));
@@ -495,6 +504,8 @@ function VoiceAdd({
         busy={parsing}
         rows={3}
         placeholder={t("add.placeholder")}
+        textareaRef={box}
+        catchStrayPaste={active}
       />
       <div className="-mt-2 flex flex-wrap items-center gap-2">
         <button
