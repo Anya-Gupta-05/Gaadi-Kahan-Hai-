@@ -1,21 +1,11 @@
 /**
- * Runtime settings from environment variables. Every variable is optional; with none set the
- * app runs fully on the offline rule parser (CLAUDE.md section 10). Server-only: never import
- * from client components (keys must not reach the browser).
+ * Runtime settings from environment variables. The only one is optional (DEMO_TIME_SCALE); the app
+ * needs no keys and no .env (CLAUDE.md section 2). There is no AI parser: understanding speech is
+ * the offline rule parser (section 8), so no AI keys exist. Server-only.
  */
 import type { Capabilities } from "./types";
 
 const env = (name: string): string => (process.env[name] ?? "").trim();
-
-export function getAiProvider(): Capabilities["aiProvider"] {
-  if (env("ANTHROPIC_API_KEY")) return "anthropic";
-  if (env("OPENAI_API_KEY")) return "openai";
-  return null;
-}
-
-export function isPublicDemo(): boolean {
-  return env("PUBLIC_DEMO").toLowerCase() === "true";
-}
 
 /** 1 real second = DEMO_TIME_SCALE demo seconds (default 60: 1 real second = 1 demo minute). */
 export function getDemoTimeScale(): number {
@@ -24,13 +14,10 @@ export function getDemoTimeScale(): number {
 }
 
 export function getCapabilities(): Capabilities {
-  const aiProvider = getAiProvider();
   return {
     voiceInput: "WISPR_FLOW_AND_BROWSER",
-    parser: aiProvider ? "AI_AND_RULES" : "RULES",
-    aiProvider,
+    parser: "RULES",
     voiceOutput: "BROWSER",
-    publicDemo: isPublicDemo(),
     demoTimeScale: getDemoTimeScale(),
   };
 }

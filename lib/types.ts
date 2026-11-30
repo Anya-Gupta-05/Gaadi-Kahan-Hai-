@@ -706,10 +706,9 @@ export type CustomerWithSites = z.infer<typeof CustomerWithSitesSchema>;
 export const CapabilitiesSchema = z.object({
   /** Speech → text happens on the device (Wispr Flow app or browser); no speech API. */
   voiceInput: z.literal("WISPR_FLOW_AND_BROWSER"),
-  parser: z.enum(["RULES", "AI_AND_RULES"]),
-  aiProvider: z.enum(["anthropic", "openai"]).nullable(),
+  /** Offline rule parser (section 8); no AI parser is built, so no keys are ever needed. */
+  parser: z.literal("RULES"),
   voiceOutput: z.literal("BROWSER"),
-  publicDemo: z.boolean(),
   demoTimeScale: z.number().positive(),
 });
 export type Capabilities = z.infer<typeof CapabilitiesSchema>;

@@ -76,7 +76,7 @@ export function SettingsMenu() {
         <p className="font-semibold">{t("settings.system")}</p>
         <ul className="mt-2 space-y-1 text-muted">
           <li>{t("settings.voiceIn")}</li>
-          <li>{caps?.parser === "AI_AND_RULES" ? t("settings.parserAi") : t("settings.parserRules")}</li>
+          <li>{t("settings.parserRules")}</li>
           <li>{t("settings.voiceOut")}</li>
           <li className="flex items-center gap-1 text-road-dark">
             <Icon name="check" className="h-4 w-4" />

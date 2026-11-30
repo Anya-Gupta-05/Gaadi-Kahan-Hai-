@@ -291,3 +291,14 @@ After a phase: `npm run lint` → `npm test` → `npm run build` → update this
 - **Tests:** 387 total (+4 `lib/trips/__tests__/checkpoints.test.ts`, controllable clock: exact timing, idempotence,
   single alert, reply clears, next toll restarts, on-time crossing / auto-run / off-road trips are not chased).
 
+## Part 4 — Submission readiness (section 19, Phase 7 essentials)
+
+- **Status:** done
+- **Date:** 2026-11-30 19:20 IST
+- **Built:** AI parser skipped (team decision): `OPENAI_API_KEY`, `ANTHROPIC_API_KEY` and `PUBLIC_DEMO` removed from
+  `.env.example`, `docker-compose.yml`, `lib/config.ts` and the capabilities type; the status menu always says "Parser:
+  offline rules". README rewritten per section 19 (run, works without keys, Try it with Wispr Flow, commands, the demo
+  script, more voice features, screenshots in `docs/screenshots/`, how it works, developer setup, font licence).
+- **Checked:** clean clone from GitHub → `docker compose up --build` with no `.env` → main screen at :3000 (see below).
+- **Tests:** 387 total.
+

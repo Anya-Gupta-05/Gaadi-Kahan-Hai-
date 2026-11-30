@@ -3,10 +3,7 @@ services:
     build: .
     ports:
       - "3000:3000"
-    # All optional; the app starts and works fully with every value empty.
+    # No keys and no .env needed. DEMO_TIME_SCALE is optional (default 60).
     environment:
-      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
-      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
-      - PUBLIC_DEMO=${PUBLIC_DEMO:-false}
       - DEMO_TIME_SCALE=${DEMO_TIME_SCALE:-60}
       - TZ=Asia/Kolkata

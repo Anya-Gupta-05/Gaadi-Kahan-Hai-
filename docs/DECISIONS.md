@@ -277,3 +277,10 @@ CLAUDE.md section 12.1 updated to match.
 - **A location reply clears every overdue, uncrossed checkpoint** (and crosses the named toll and earlier ones on the
   trip's route).
 
+## 2026-11-30 — Part 4: no AI parser
+
+- **The optional AI parser (section 10 / Phase 7) is not built** (team decision for the submission). Its keys
+  (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`) are removed everywhere, and so is `PUBLIC_DEMO`, whose only job was to limit
+  paid AI calls. The only setting left is `DEMO_TIME_SCALE`; capabilities report `parser: "RULES"` only. The rule parser
+  remains the whole "text → actions" path, as the judges run it.
+

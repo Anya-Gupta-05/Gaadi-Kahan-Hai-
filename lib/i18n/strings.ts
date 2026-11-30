@@ -24,7 +24,6 @@ export const STRINGS = {
   "settings.system": ["System", "सिस्टम", "System"],
   "settings.voiceIn": ["Awaaz: Wispr Flow app / browser", "आवाज़: Wispr Flow ऐप / ब्राउज़र", "Voice: Wispr Flow app / browser"],
   "settings.parserRules": ["Samajhna: offline rules", "समझना: ऑफ़लाइन नियम", "Parser: offline rules"],
-  "settings.parserAi": ["Samajhna: AI + rules", "समझना: AI + नियम", "Parser: AI + rules"],
   "settings.voiceOut": ["Bolna: browser", "बोलना: ब्राउज़र", "Voice output: browser"],
   "settings.noKeys": ["Koi API key nahi chahiye", "कोई API key नहीं चाहिए", "No API keys needed"],
   "settings.reset": ["Demo reset karo", "डेमो रीसेट करें", "Reset demo"],
