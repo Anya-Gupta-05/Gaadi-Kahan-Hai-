@@ -257,5 +257,26 @@ After a phase: `npm run lint` → `npm test` → `npm run build` → update this
   - `assets/fonts`: Noto Sans Regular + Bold (static TTF) + OFL.txt; copied into the Docker image by `COPY . .`.
 - **Checked:** PDFs for 30 t × ₹61 at Kolar Road (₹1,922, CGST/SGST), the Nagpur site (IGST ₹91.50) and 30 t × ₹1,700
   (₹53,550, e-way panel) opened as images: ₹ sign, numbers and alignment correct. In Docker the PDF embeds Noto Sans.
-- **Tests:** 379 total (+26 `lib/billing/__tests__/document.test.ts`).
+- **Tests:** 372 total (+17 `lib/billing/__tests__/document.test.ts`).
+
+## Part 2 — Tracking, weighbridge three-way flow, delivery (Phase 6, section 15)
+
+- **Status:** done
+- **Date:** 2026-11-30 18:45 IST
+- **Built:**
+  - Schema v5: `checkpoints` (each dispatched trip's toll points with expected times; Part 3's follow-up columns) and
+    `auto_runs`; `weighbridges.operator_name_hi` (+ seed `operatorNameHi`), used in the Hindi arrival message.
+  - `lib/trips/tracking.ts`: checkpoints planned on dispatch (dispatch + minutesFromDispatch, DEMO_TIME_SCALE), next toll
+    crossing (last location, ETA, TOLL_CROSSED, receiver update; refused when none left / not on the road), driver
+    location from a toll or place name, auto-run.
+  - `POST /api/trips/[id]/toll`, `/arrive` (allowed with tolls skipped), `/autorun { on }`; `POST /api/tick` runs auto-run
+    (`lib/trips/tick.ts`), idempotent.
+  - Driver chat: "Sonkatch nikal gaye" / "सोनकच्छ पार हो गए" → LOCATION update for his trip on the road (never DISPATCH);
+    the named toll and earlier ones count as crossed; overdue follow-ups cleared; short acknowledgement to the driver.
+  - Simulator: "Drive the trucks (demo)" panel — per trip on the road: next toll, arrive, auto-run / stop, toll dots; at the
+    weighbridge / weighed: button to open the operator / receiver chat.
+  - Demo trips use the real toll crossing and driver location update; trip 2's last toll is due in real minutes.
+- **Checked:** Simulator in Chrome (next toll, auto-run, open weighbridge chat), no page errors.
+- **Tests:** 383 total (+11 `lib/trips/__tests__/tracking.test.ts`: full flow 30.2 t no alert → delivered, 29.0 t alert
+  with both values and 1000 kg, toll refusals, driver location in Roman/Devanagari, auto-run timing and idempotence).
 

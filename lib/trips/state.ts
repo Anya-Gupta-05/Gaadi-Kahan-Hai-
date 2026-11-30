@@ -8,10 +8,11 @@ import { getCatalog, nowIso } from "../db";
 import { CHAT_ROLES, type Bill, type ChatRole, type Contact, type StateResponse, type Trip, type TripView } from "../types";
 import { makeLookup, type Lookup } from "./lookup";
 import { eventsSince, listBills, listOpenPending, listTrips, messagesSince, ownerAlerts } from "./repo";
+import { allCheckpoints, autoRunTripIds, type Checkpoint } from "./tracking";
 
 type Db = Database.Database;
 
-export function toTripView(t: Trip, look: Lookup, bills: Bill[]): TripView {
+export function toTripView(t: Trip, look: Lookup, bills: Bill[], checkpoints: Checkpoint[] = [], autoRun = false): TripView {
   const customer = look.customer(t.customerId);
   const site = look.site(t.siteId);
   const truck = look.findTruck(t.truckId);
@@ -33,6 +34,10 @@ export function toTripView(t: Trip, look: Lookup, bills: Bill[]): TripView {
     repPhone: rep.phone ?? "",
     billId: latest?.id ?? null,
     billStatus: latest?.status ?? null,
+    tolls: checkpoints.filter((c) => c.tripId === t.id).map((c) => ({ name: c.name, nameHi: c.nameHi, expectedAt: c.expectedAt, crossedAt: c.crossedAt })),
+    autoRun,
+    weighbridgeId: site.weighbridgeId,
+    weighbridgeName: look.findWeighbridge(site.weighbridgeId)?.name ?? null,
   };
 }
 
@@ -57,10 +62,12 @@ export function getState(db: Db, since?: string, now: string = nowIso()): StateR
   const contacts = listContacts(look);
   const contactsByRole = Object.fromEntries(CHAT_ROLES.map((r) => [r, contacts.filter((c) => c.role === r)])) as Record<ChatRole, Contact[]>;
   const pendingBySource = listOpenPending(db);
+  const checkpoints = allCheckpoints(db);
+  const autoRuns = autoRunTripIds(db);
   return {
     now,
     serverTime: now,
-    trips: listTrips(db).map((t) => toTripView(t, look, bills)),
+    trips: listTrips(db).map((t) => toTripView(t, look, bills, checkpoints, autoRuns.has(t.id))),
     bills,
     alerts: ownerAlerts(db),
     messages: messagesSince(db, since),

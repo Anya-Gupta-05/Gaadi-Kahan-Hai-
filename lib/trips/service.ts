@@ -5,9 +5,10 @@
 import type Database from "better-sqlite3";
 import { nowIso } from "../db";
 import { AppError } from "../errors";
-import type { ApproveBillBody, BillActionResult, EditBillBody, RejectBillBody, TripActionBody, TripActionResult } from "../types";
+import type { ApproveBillBody, AutoRunBody, BillActionResult, EditBillBody, RejectBillBody, TripActionBody, TripActionResult } from "../types";
 import { approveBill, arriveAtWeighbridge, dispatchTrip, editBill, recordDispatchBlocked, rejectBill } from "./actions";
 import { requireTrip } from "./repo";
+import { crossToll, setAutoRun } from "./tracking";
 import { assertCanDispatch } from "./stateMachine";
 import { makeTx, type Tx } from "./tx";
 
@@ -47,8 +48,20 @@ export function dispatchTripById(db: Db, tripId: string, body: TripActionBody, n
   return { trip: value, messages: tx.out.messages, events: tx.out.events };
 }
 
-/** Arrival at the weighbridge (button arrives in Phase 6; used by tests now). */
+/** "Arrive at weighbridge" button: three-way messages to operator, receiver rep and driver. */
 export function arriveById(db: Db, tripId: string, body: TripActionBody, now: string = nowIso()): TripActionResult {
   const { value, tx } = run(db, now, (t) => arriveAtWeighbridge(t, tripId, body.actor));
+  return { trip: value, messages: tx.out.messages, events: tx.out.events };
+}
+
+/** "Next toll crossing" button. */
+export function crossTollById(db: Db, tripId: string, body: TripActionBody, now: string = nowIso()): TripActionResult {
+  const { value, tx } = run(db, now, (t) => crossToll(t, tripId, body.actor).trip);
+  return { trip: value, messages: tx.out.messages, events: tx.out.events };
+}
+
+/** "Auto-run trip" / "Stop" button. */
+export function setAutoRunById(db: Db, tripId: string, body: AutoRunBody, now: string = nowIso()): TripActionResult {
+  const { value, tx } = run(db, now, (t) => setAutoRun(t, tripId, body.on, body.actor));
   return { trip: value, messages: tx.out.messages, events: tx.out.events };
 }

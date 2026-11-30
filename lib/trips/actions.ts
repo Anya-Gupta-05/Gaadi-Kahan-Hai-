@@ -12,6 +12,8 @@ import type { Actor, ApproverRole, Bill, Trip } from "../types";
 import { planBill, planDispatch, planLoading, planOrder, type Planned } from "./plan";
 import { billsForTrip, insertBill, insertTrip, nextInvoiceSerial, requireBill, requireTrip, updateBill } from "./repo";
 import { assertCanBill, assertCanDispatch, transition } from "./stateMachine";
+// tracking.ts imports arriveAtWeighbridge back; both sides only call each other inside functions.
+import { planCheckpoints } from "./tracking";
 import { txBill, txEvent, txSend, txTrip, type Tx } from "./tx";
 
 type Skip = ReadonlySet<string>;
@@ -180,6 +182,7 @@ export function dispatchTrip(tx: Tx, tripId: string, actor: Actor = "OWNER", ski
   assertCanDispatch(before);
   const eta = etaFor(tx, before.siteId);
   const trip = transition(tx, tripId, "IN_TRANSIT", { actor, patch: { eta, lastLocation: "Plant" }, payload: { eta } });
+  planCheckpoints(tx, trip);
   sendAll(tx, tripId, planDispatch(tx.look, trip, tx.now), skip, actor);
   return trip;
 }
@@ -191,9 +194,13 @@ export function recordDispatchBlocked(tx: Tx, trip: Trip, actor: Actor = "OWNER"
   txSend(tx, { tripId: trip.id, to: tx.look.owner(), msg: T.alertDispatchBlocked({ truck, tripHi: tx.look.tripLabel(trip).hi, tripEn: tx.look.tripLabel(trip).en }), key: "alert.dispatchBlocked", actor });
 }
 
-/** IN_TRANSIT → AT_WEIGHBRIDGE; three-way messages: operator, receiver rep, driver. (Button in Phase 6.) */
+/**
+ * IN_TRANSIT → AT_WEIGHBRIDGE; three-way messages: operator, receiver rep, driver. Allowed even if
+ * some tolls were never crossed (short demos). Ends auto-run.
+ */
 export function arriveAtWeighbridge(tx: Tx, tripId: string, actor: Actor = "SYSTEM"): Trip {
   const before = requireTrip(tx.db, tripId);
+  tx.db.prepare("DELETE FROM auto_runs WHERE trip_id = ?").run(tripId);
   const site = tx.look.site(before.siteId);
   const wb = tx.look.findWeighbridge(site.weighbridgeId);
   const trip = transition(tx, tripId, "AT_WEIGHBRIDGE", { actor, patch: { lastLocation: wb?.name ?? "Weighbridge", eta: null }, payload: { weighbridgeId: wb?.id ?? null } });
@@ -201,7 +208,7 @@ export function arriveAtWeighbridge(tx: Tx, tripId: string, actor: Actor = "SYST
   const truck = tx.look.truck(trip.truckId).display;
   const driver = tx.look.driver(trip.driverId);
   const rep = tx.look.receiverRep(site);
-  if (wb) txSend(tx, { tripId, to: tx.look.weighbridgeContact(wb), msg: T.arrivalToOperator({ operatorName: wb.operatorName, truck }), key: "arrival.weighbridge", actor });
+  if (wb) txSend(tx, { tripId, to: tx.look.weighbridgeContact(wb), msg: T.arrivalToOperator({ operatorNameHi: wb.operatorNameHi, truck }), key: "arrival.weighbridge", actor });
   txSend(tx, { tripId, to: rep, msg: T.arrivalToRep({ repName: rep.nameHi, truck }), key: "arrival.receiver", actor });
   txSend(tx, { tripId, to: tx.look.driverContact(driver), msg: T.arrivalToDriver({ driverHi: driver.nameHi }), key: "arrival.driver", actor });
   return trip;

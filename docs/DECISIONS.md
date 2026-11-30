@@ -248,3 +248,21 @@ CLAUDE.md section 12.1 updated to match.
   "URP" (unregistered person), as the portal expects; value = invoice total incl. GST, with "confirm the consignment value
   with your accountant". Vehicle number without spaces (portal format).
 
+## 2026-11-30 — Part 2: tracking, weighbridge, delivery
+
+- **Checkpoints table** (schema v5) instead of recomputing from events: one row per toll point of a dispatched trip with
+  `expected_at` = dispatch + minutesFromDispatch (DEMO_TIME_SCALE), `crossed_at`, and Part 3's follow-up columns. Schema
+  bump drops and reseeds older demo databases, as before.
+- **Crossing a named or later toll** (a driver says "Ashta paar") marks the earlier tolls crossed too; ETA = now + the rest
+  of the route (route total − the toll's minutes).
+- **Driver location replies** match toll names and aliases of every route (the trip's own route first, longest alias wins,
+  fuzzy for words over 4 letters). On the trip's route they cross tolls; off-route places only set the last location.
+  This runs before any intent in the DRIVER chat, so "nikal gaye" there is never a dispatch.
+- **Auto-run is a DB flag processed by `/api/tick`** (no timers): due tolls are crossed in order, then the truck arrives
+  when the rest of the route has passed since the last crossing. Starting auto-run on a trip whose next toll is already
+  overdue moves the remaining tolls forward (first one in 5 demo minutes, spacing kept), so a trip dispatched long ago
+  still plays out visibly. Arrival (button or auto) ends auto-run.
+- **Arrive at weighbridge stays allowed with tolls not crossed** (short demos), as asked.
+- **Demo trip 2's last toll is due in real minutes** (like its ETA), so missed-checkpoint follow-ups do not fire as soon as
+  the app opens; "Next toll" or auto-run move it on.
+

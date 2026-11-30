@@ -127,32 +127,32 @@ function ApprovedRow({ bill: b, trip }: { bill: Bill; trip: TripView | undefined
   const { t, lang } = useLang();
   return (
     <li className="flex flex-col gap-2 px-4 py-3">
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-      <div className="min-w-0 flex-1">
-        <p className="font-bold tabular-nums">{b.invoiceNumber}</p>
-        <p className="truncate">{trip ? (lang === "hi" ? `${trip.customerNameHi} — ${trip.siteNameHi}` : `${trip.customerName} — ${trip.siteName}`) : "—"}</p>
-        <p className="text-sm text-muted">
-          {t("bills.approvedBy", { who: b.approvedBy === "OWNER" ? t("bills.owner") : t("bills.accountant"), when: fmtDateTime(b.approvedAt) })}
-        </p>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div className="min-w-0 flex-1">
+          <p className="font-bold tabular-nums">{b.invoiceNumber}</p>
+          <p className="truncate">{trip ? (lang === "hi" ? `${trip.customerNameHi} — ${trip.siteNameHi}` : `${trip.customerName} — ${trip.siteName}`) : "—"}</p>
+          <p className="text-sm text-muted">
+            {t("bills.approvedBy", { who: b.approvedBy === "OWNER" ? t("bills.owner") : t("bills.accountant"), when: fmtDateTime(b.approvedAt) })}
+          </p>
+        </div>
+        {trip?.truckDisplay && <Plate display={trip.truckDisplay} size="sm" />}
+        <div className="text-right">
+          <p className="text-lg font-bold">{formatRupees(b.total, 0)}</p>
+          <p className="text-sm text-muted">
+            {fmtTons(b.quantityTons)} × {formatRupees(b.ratePerTon)}
+          </p>
+          {needsEwayBill(b.total) && <p className="text-sm font-semibold text-truck-ink">{t("bills.eway")}</p>}
+        </div>
+        <div className="flex gap-2">
+          <a href={`/api/bills/${b.id}/pdf`} target="_blank" rel="noreferrer" className="flex min-h-11 items-center gap-2 rounded-xl border-2 border-line px-3 font-semibold hover:border-ink">
+            <Icon name="doc" className="h-5 w-5 text-danger" />
+            {t("bills.pdf")}
+          </a>
+          <a href={`/bills/${b.id}/print`} target="_blank" rel="noreferrer" className="flex min-h-11 items-center rounded-xl border-2 border-line px-3 font-semibold hover:border-ink">
+            {t("bills.print")}
+          </a>
+        </div>
       </div>
-      {trip?.truckDisplay && <Plate display={trip.truckDisplay} size="sm" />}
-      <div className="text-right">
-        <p className="text-lg font-bold">{formatRupees(b.total, 0)}</p>
-        <p className="text-sm text-muted">
-          {fmtTons(b.quantityTons)} × {formatRupees(b.ratePerTon)}
-        </p>
-        {needsEwayBill(b.total) && <p className="text-sm font-semibold text-truck-ink">{t("bills.eway")}</p>}
-      </div>
-      <div className="flex gap-2">
-        <a href={`/api/bills/${b.id}/pdf`} target="_blank" rel="noreferrer" className="flex min-h-11 items-center gap-2 rounded-xl border-2 border-line px-3 font-semibold hover:border-ink">
-          <Icon name="doc" className="h-5 w-5 text-danger" />
-          {t("bills.pdf")}
-        </a>
-        <a href={`/bills/${b.id}/print`} target="_blank" rel="noreferrer" className="flex min-h-11 items-center rounded-xl border-2 border-line px-3 font-semibold hover:border-ink">
-          {t("bills.print")}
-        </a>
-      </div>
-    </div>
       {needsEwayBill(b.total) && <EwayPanel billId={b.id} />}
     </li>
   );

@@ -8,11 +8,14 @@
  * Bump when the schema changes. A database with an older version is dropped and reseeded on
  * open (it only ever holds demo data). Stored in SQLite's PRAGMA user_version.
  * 1 = Phase 0, 2 = Phase 1/2 (nullable invoice_number, pending_commands.card/result),
- * 3 = Phase 3 (Devanagari rep names), 4 = UI languages (messages.text_en / text_hinglish).
+ * 3 = Phase 3 (Devanagari rep names), 4 = UI languages (messages.text_en / text_hinglish),
+ * 5 = tracking (checkpoints, auto_runs, weighbridges.operator_name_hi).
  */
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 export const TABLES_IN_DELETE_ORDER = [
+  "auto_runs",
+  "checkpoints",
   "events",
   "messages",
   "bills",
@@ -63,6 +66,7 @@ CREATE TABLE IF NOT EXISTS weighbridges (
   id             TEXT PRIMARY KEY,
   name           TEXT NOT NULL,
   operator_name  TEXT NOT NULL,
+  operator_name_hi TEXT NOT NULL,
   operator_phone TEXT NOT NULL,
   near_site_ids  TEXT NOT NULL DEFAULT '[]'
 );
@@ -203,4 +207,28 @@ CREATE TABLE IF NOT EXISTS pending_commands (
   created_at     TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_pending_status ON pending_commands(status);
+
+-- Toll points of a dispatched trip with their expected times (section 15), and the
+-- missed-checkpoint follow-up state: asked_at → asked_again_at → alerted_at (once).
+-- cleared_at: a driver location reply answered the follow-up.
+CREATE TABLE IF NOT EXISTS checkpoints (
+  trip_id                TEXT NOT NULL REFERENCES trips(id),
+  idx                    INTEGER NOT NULL,
+  name                   TEXT NOT NULL,
+  name_hi                TEXT NOT NULL,
+  minutes_from_dispatch  INTEGER NOT NULL,
+  expected_at            TEXT NOT NULL,
+  crossed_at             TEXT,
+  cleared_at             TEXT,
+  asked_at               TEXT,
+  asked_again_at         TEXT,
+  alerted_at             TEXT,
+  PRIMARY KEY (trip_id, idx)
+);
+
+-- Trips on "Auto-run trip": POST /api/tick crosses their tolls at the expected times, then arrives.
+CREATE TABLE IF NOT EXISTS auto_runs (
+  trip_id    TEXT PRIMARY KEY REFERENCES trips(id),
+  started_at TEXT NOT NULL
+);
 `;

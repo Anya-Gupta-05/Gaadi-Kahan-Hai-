@@ -14,11 +14,11 @@
  */
 import type Database from "better-sqlite3";
 import { recordMessage } from "../channels";
-import * as T from "../channels/templates";
 import { approveBill, arriveAtWeighbridge, assignTruck, createDraftBill, createOrder, dispatchTrip } from "./actions";
 import { updateTrip } from "./repo";
 import { handleSimulatorReply } from "./simulator";
-import { makeTx, txEvent, txSend, type Tx } from "./tx";
+import { crossToll, listCheckpoints, updateCheckpoint } from "./tracking";
+import { makeTx, type Tx } from "./tx";
 import type { ChatRole, Trip } from "../types";
 
 type Db = Database.Database;
@@ -38,13 +38,11 @@ export function seedDemoTrips(db: Db, nowIso: string = new Date().toISOString())
     const bill = step(minutesAgo, (tx) => createDraftBill(tx, tripId, tons, rate));
     step(minutesAgo - 4, (tx) => approveBill(tx, bill.id, "ACCOUNTANT"));
   };
-  /** A toll crossing as Phase 6 will record it: location + ETA, event, short update to the receiver. */
-  const toll = (trip: Trip, minutesAgo: number, name: string, nameHi: string, eta: string) =>
+  /** A real toll crossing (lib/trips/tracking.ts); the ETA is then set in real minutes, as history. */
+  const toll = (trip: Trip, minutesAgo: number, name: string, eta: string) =>
     step(minutesAgo, (tx) => {
-      updateTrip(tx.db, trip.id, { lastLocation: name, eta }, tx.now);
-      txEvent(tx, { tripId: trip.id, type: "TOLL_CROSSED", actor: "SYSTEM", payload: { toll: name } });
-      const rep = tx.look.receiverRep(tx.look.site(trip.siteId));
-      txSend(tx, { tripId: trip.id, to: rep, msg: T.tollUpdateToRep({ truck: tx.look.truck(trip.truckId).display, tollHi: nameHi, eta, now: tx.now }), key: "toll.receiver", actor: "SYSTEM" });
+      crossToll(tx, trip.id, "SYSTEM", name);
+      updateTrip(tx.db, trip.id, { eta }, tx.now);
     });
 
   // 1 — Delivered this morning, with a weight mismatch alert.
@@ -64,9 +62,9 @@ export function seedDemoTrips(db: Db, nowIso: string = new Date().toISOString())
   step(234, (tx) => assignTruck(tx, t3.id, "trk_5", "drv_5"));
   billed(t3.id, 226, 25, 64);
   const t3d = step(214, (tx) => dispatchTrip(tx, t3.id));
-  toll(t3d, 139, "Sonkatch", "सोनकच्छ", at(-15));
-  said(120, t3.id, "DRIVER", "drv_5", "Seth ji, Ashta paar ho gaye");
-  toll(t3d, 49, "Bhopal bypass", "भोपाल बायपास", at(-10));
+  toll(t3d, 139, "Sonkatch", at(-15));
+  reply(120, "DRIVER", "drv_5", "Seth ji, Ashta paar ho gaye"); // a real location update
+  toll(t3d, 49, "Bhopal bypass", at(-10));
   step(14, (tx) => arriveAtWeighbridge(tx, t3.id));
   said(12, t3.id, "DRIVER", "drv_5", "Kaante pe line lagi hai, 10 minute lagenge");
   said(9, t3.id, "RECEIVER_REP", "site_4", "Theek hai, tulne ke baad seedha site pe bhej dena");
@@ -76,7 +74,10 @@ export function seedDemoTrips(db: Db, nowIso: string = new Date().toISOString())
   step(88, (tx) => assignTruck(tx, t2.id, "trk_3", "drv_4"));
   billed(t2.id, 80, 15, 52);
   const t2d = step(40, (tx) => dispatchTrip(tx, t2.id));
-  toll(t2d, 20, "Mangliya", "मांगलिया", at(-28));
-  said(6, t2.id, "DRIVER", "drv_4", "Seth ji, Shipra nikal gaye, aadhe ghante mein pahunch jayenge");
-  toll(t2d, 4, "Shipra", "शिप्रा", at(-25));
+  toll(t2d, 20, "Mangliya", at(-28));
+  toll(t2d, 8, "Shipra", at(-25));
+  reply(6, "DRIVER", "drv_4", "Seth ji, Shipra nikal gaye, aadhe ghante mein pahunch jayenge");
+  // The last toll (Dewas bypass) is due in real minutes, like the ETA — so the missed-checkpoint
+  // follow-up does not fire the moment the app opens. "Next toll crossing" / auto-run move it on.
+  for (const c of listCheckpoints(db, t2.id).filter((x) => !x.crossedAt)) updateCheckpoint(db, t2.id, c.idx, { expectedAt: at(-20) });
 }

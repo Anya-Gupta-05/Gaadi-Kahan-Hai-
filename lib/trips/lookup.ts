@@ -73,7 +73,7 @@ export function makeLookup(catalog: Catalog) {
       return { contactRole: "DRIVER", contactId: driver.id, name: driver.name, nameHi: driver.nameHi, phone: driver.phone };
     },
     weighbridgeContact(wb: Weighbridge): Recipient {
-      return { contactRole: "WEIGHBRIDGE", contactId: wb.id, name: wb.operatorName, nameHi: wb.operatorName, phone: wb.operatorPhone };
+      return { contactRole: "WEIGHBRIDGE", contactId: wb.id, name: wb.operatorName, nameHi: wb.operatorNameHi, phone: wb.operatorPhone };
     },
     owner(): Recipient {
       return { contactRole: "OWNER", contactId: OWNER_CONTACT_ID, name: "Owner", nameHi: "सेठ जी", phone: null };

@@ -125,8 +125,8 @@ export function tollUpdateToRep(p: { truck: string; tollHi: string; eta: string 
 }
 
 /** Weighbridge arrival, three-way (stage AT_WEIGHBRIDGE). */
-export function arrivalToOperator(p: { operatorName: string; truck: string }): Rendered {
-  return hi(`${p.operatorName} जी, ${p.truck} कांटे पर पहुँच गई है। नेट वज़न भेज दीजिए।`);
+export function arrivalToOperator(p: { operatorNameHi: string; truck: string }): Rendered {
+  return hi(`${firstName(p.operatorNameHi)} जी, ${p.truck} कांटे पर पहुँच गई है। नेट वज़न भेज दीजिए।`);
 }
 export function arrivalToRep(p: { repName: string; truck: string }): Rendered {
   return hi(`नमस्ते ${p.repName} जी, गाड़ी ${p.truck} कांटे पर पहुँच गई है। तौल के बाद साइट पर आएगी।`);
@@ -200,4 +200,5 @@ export const reply = {
     hi(`धन्यवाद। ${p.truck} का कांटे का वज़न अभी नहीं आया है। वज़न के बाद माल मिलने की पुष्टि कीजिए।`),
   deliveryNotUnderstood: () => hi("माफ़ कीजिए, समझ नहीं आया। माल मिल जाए तो लिखिए: माल मिल गया"),
   noTripHere: () => hi("आपकी साइट के लिए अभी कोई गाड़ी रास्ते में नहीं है।"),
+  locationNoted: (p: { placeHi: string }) => hi(`ठीक है, ${p.placeHi} — नोट कर लिया। ध्यान से चलाना।`),
 };

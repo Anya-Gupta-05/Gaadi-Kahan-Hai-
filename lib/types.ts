@@ -309,6 +309,8 @@ export const WeighbridgeSchema = z.object({
   id: WeighbridgeIdSchema,
   name: z.string().min(1),
   operatorName: z.string().min(1),
+  /** Devanagari, for Hindi messages: "बबलू खान". */
+  operatorNameHi: z.string().min(1),
   operatorPhone: PhoneSchema,
   nearSiteIds: z.array(SiteIdSchema),
 });
@@ -674,6 +676,13 @@ export const TripViewSchema = TripSchema.extend({
   /** Latest bill for the trip, if any. */
   billId: BillIdSchema.nullable(),
   billStatus: BillStatusSchema.nullable(),
+  /** Toll points with expected/crossed times, once dispatched (empty before). */
+  tolls: z.array(z.object({ name: z.string(), nameHi: z.string(), expectedAt: IsoDateTimeSchema, crossedAt: IsoDateTimeSchema.nullable() })),
+  /** "Auto-run trip" is on. */
+  autoRun: z.boolean(),
+  /** The weighbridge near the site (its operator chat gets the arrival message). */
+  weighbridgeId: WeighbridgeIdSchema.nullable(),
+  weighbridgeName: z.string().nullable(),
 });
 export type TripView = z.infer<typeof TripViewSchema>;
 
@@ -920,6 +929,10 @@ export const TripActionBodySchema = z.object({
   actor: ActorSchema.default("OWNER"),
 });
 export type TripActionBody = z.infer<typeof TripActionBodySchema>;
+
+/** POST /api/trips/[id]/autorun { on } — start or stop "Auto-run trip". */
+export const AutoRunBodySchema = TripActionBodySchema.extend({ on: z.boolean() });
+export type AutoRunBody = z.infer<typeof AutoRunBodySchema>;
 
 export const TripActionResultSchema = z.object({
   trip: TripSchema,

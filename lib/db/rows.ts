@@ -176,6 +176,7 @@ export const fromWeighbridgeRow = (r: Row): Weighbridge => ({
   id: str(r.id),
   name: str(r.name),
   operatorName: str(r.operator_name),
+  operatorNameHi: str(r.operator_name_hi),
   operatorPhone: str(r.operator_phone),
   nearSiteIds: json<string[]>(r.near_site_ids, []),
 });
@@ -184,6 +185,7 @@ export const toWeighbridgeRow = (w: Weighbridge) => ({
   id: w.id,
   name: w.name,
   operator_name: w.operatorName,
+  operator_name_hi: w.operatorNameHi,
   operator_phone: w.operatorPhone,
   near_site_ids: JSON.stringify(w.nearSiteIds),
 });

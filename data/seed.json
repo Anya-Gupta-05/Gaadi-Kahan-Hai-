@@ -421,6 +421,7 @@
       "id": "wb_1",
       "name": "Kolar Dharam Kanta",
       "operatorName": "Bablu Khan",
+      "operatorNameHi": "बबलू खान",
       "operatorPhone": "+91 90000 00061",
       "nearSiteIds": [
         "site_1"
@@ -430,6 +431,7 @@
       "id": "wb_2",
       "name": "Misrod Dharam Kanta",
       "operatorName": "Santosh Rai",
+      "operatorNameHi": "संतोष राय",
       "operatorPhone": "+91 90000 00062",
       "nearSiteIds": [
         "site_2"
@@ -439,6 +441,7 @@
       "id": "wb_3",
       "name": "Vijay Nagar Dharam Kanta",
       "operatorName": "Imran Ali",
+      "operatorNameHi": "इमरान अली",
       "operatorPhone": "+91 90000 00063",
       "nearSiteIds": [
         "site_3"
@@ -448,6 +451,7 @@
       "id": "wb_4",
       "name": "Bhauri Dharam Kanta",
       "operatorName": "Pappu Jain",
+      "operatorNameHi": "पप्पू जैन",
       "operatorPhone": "+91 90000 00064",
       "nearSiteIds": [
         "site_4"
@@ -457,6 +461,7 @@
       "id": "wb_5",
       "name": "Sehore-Dewas Highway Kanta",
       "operatorName": "Govind Singh",
+      "operatorNameHi": "गोविंद सिंह",
       "operatorPhone": "+91 90000 00065",
       "nearSiteIds": [
         "site_5",
@@ -467,6 +472,7 @@
       "id": "wb_6",
       "name": "Hingna Dharam Kanta",
       "operatorName": "Prakash Wankhede",
+      "operatorNameHi": "प्रकाश वानखेड़े",
       "operatorPhone": "+91 90000 00066",
       "nearSiteIds": [
         "site_7"

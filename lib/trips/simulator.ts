@@ -5,7 +5,9 @@
  * intents that role may use:
  *   WEIGHBRIDGE  → REPORT_WEIGHT     (AT_WEIGHBRIDGE → WEIGHED, mismatch alert > 1%)
  *   RECEIVER_REP → CONFIRM_DELIVERY  (WEIGHED → DELIVERED)
- *   DRIVER, CUSTOMER_MAIN → stored only (driver location updates arrive in Phase 6)
+ *   DRIVER       → a toll or place name ("Sonkatch nikal gaye", "सोनकच्छ पार हो गए") is a LOCATION
+ *                  update for his trip on the road — never DISPATCH; anything else is stored only
+ *   CUSTOMER_MAIN → stored only
  * Facts reported by these contacts are recorded without owner confirmation, but only when the
  * trip is in the right stage; otherwise a polite reply goes back in the same chat.
  */
@@ -20,6 +22,7 @@ import type { ChatContext, ChatRole, CommandResult, Intent, Message, SimulatorRe
 import { confirmDelivery, recordWeight } from "./actions";
 import { makeLookup, type Lookup } from "./lookup";
 import { listActiveTrips } from "./repo";
+import { placeInText, recordLocation } from "./tracking";
 import { makeTx } from "./tx";
 
 type Db = Database.Database;
@@ -78,6 +81,18 @@ export function handleSimulatorReply(db: Db, body: SimulatorReplyBody, now: stri
     );
     const respond = (msg: Rendered, tripId: string | null): Message =>
       recordMessage(db, { tripId, contactRole: chat.contactRole, contactId: chat.contactId, text: msg.text, textLang: msg.textLang, kind: msg.kind }, now);
+
+    if (chat.contactRole === "DRIVER") {
+      // Checked before any intent: "nikal gaye" here means he passed a place, not a dispatch.
+      const trip = chatTrips.find((t) => t.stage === "IN_TRANSIT");
+      const place = trip ? placeInText(look, body.text, look.site(trip.siteId).routeId) : null;
+      if (trip && place) {
+        recordLocation(makeTx(db, now), trip.id, place, "DRIVER");
+        const msg = reply.locationNoted({ placeHi: place.nameHi });
+        respond(msg, trip.id);
+        return { inbound, result: { kind: "INFO", textHi: msg.text, textEn: `Location noted: ${place.name}`, textHinglish: `Location note kar li: ${place.name}`, tripId: trip.id, heard: body.text } };
+      }
+    }
 
     if (ROLE_INTENTS[chat.contactRole].length === 0) {
       return { inbound, result: { kind: "INFO", textHi: "संदेश मिल गया", textEn: "Message received", textHinglish: "Message mil gaya", tripId: inbound.tripId, heard: body.text } };

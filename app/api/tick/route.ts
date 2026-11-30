@@ -1,13 +1,14 @@
-import { nowIso } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { handle, ok } from "@/lib/http";
-import type { TickResult } from "@/lib/types";
+import { runTick } from "@/lib/trips/tick";
 
 export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
 /**
- * POST /api/tick — evaluates time-based rules (missed checkpoints, auto-run toll crossings).
- * Stub for now: Phase 6 fills it in. No background timers anywhere (CLAUDE.md section 13).
+ * POST /api/tick — evaluates time-based rules (auto-run toll crossings, missed checkpoints). The
+ * UI calls it while polling; there are no background timers anywhere (CLAUDE.md section 13).
  */
 export async function POST(): Promise<Response> {
-  return handle(() => ok<TickResult>({ now: nowIso(), messages: [], events: [] }));
+  return handle(() => ok(runTick(getDb())));
 }
