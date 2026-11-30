@@ -188,7 +188,8 @@ describe("auto-run (driven by /api/tick)", () => {
     const trip = tripAt(db, "IN_TRANSIT", () => T0);
     setAutoRunById(db, trip.id, { actor: "OWNER", on: true }, plus(1));
     setAutoRunById(db, trip.id, { actor: "OWNER", on: false }, plus(2));
-    expect(runTick(db, plus(100)).messages).toHaveLength(0);
+    // Stopped: no toll is crossed (the missed-checkpoint follow-up may ask the driver, Part 3).
+    expect(runTick(db, plus(100)).events.filter((e) => e.type === "TOLL_CROSSED")).toHaveLength(0);
 
     // An hour later every toll is overdue: starting auto-run puts Dewas 5 demo minutes ahead.
     setAutoRunById(db, trip.id, { actor: "OWNER", on: true }, plus(3600));
