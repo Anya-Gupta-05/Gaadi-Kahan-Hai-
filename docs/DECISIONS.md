@@ -290,3 +290,10 @@ CLAUDE.md section 12.1 updated to match.
   exactly that); the owner's trip timeline shows the version for the selected language. Inbound replies have no
   translation and are shown as written. Addresses stay as stored (Roman), since the bill PDF needs Roman text.
 
+## 2026-11-30 — Browser mic switched off
+
+- **Team decision: speaking is done with the Wispr Flow app only, for now.** The browser speech-recognition mic button
+  (section 9.2, Path B) is removed from every voice box (Console, Chats, Customers); in its place each box says how to
+  speak with Flow (click the box → start Flow → speak → Enter, and where to get the app). Typing and the example chips
+  still work for judges without Flow. `lib/client/useSpeechRecognition.ts` is kept, unused, so the mic can come back.
+

@@ -322,3 +322,10 @@ After a phase: `npm run lint` → `npm test` → `npm run build` → update this
   as SVG (`components/ui/LogoMark.tsx`, used by `Brand`). Browser tab: `app/icon.svg` plus a 16/32/48 px `app/favicon.ico`
   (replaces the create-next-app icon); phone home screen: `app/apple-icon.png` (180 px, slate background).
 
+## Mic button removed (Wispr Flow only)
+
+- **Status:** done
+- **Date:** 2026-11-30 20:05 IST
+- **Built:** `CommandBox` has no mic button; under the box a green "To speak, use the Wispr Flow app" panel with the
+  steps and wisprflow.ai (one short line in chat replies). Status menu: "Voice: Wispr Flow app". README updated.
+

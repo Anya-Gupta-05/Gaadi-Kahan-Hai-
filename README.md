@@ -33,8 +33,8 @@ trucks, drivers) and three demo trips already on the road, so every screen has s
 4. Optional, desktop: add our names to Flow's personal Dictionary — the
    **"Copy words for Wispr Flow Dictionary"** button on the Console copies them.
 
-No Wispr Flow? Type the same sentences, tap the example chips, or use the **Bolo** (mic) button —
-Chrome's built-in speech recognition, which needs an internet connection.
+No Wispr Flow? Type the same sentences or tap the example chips. Every box says how to speak with
+Flow; there is no in-app mic button (speaking is done with the Wispr Flow app).
 
 ## Commands to try (speak or type on the Console)
 
@@ -93,8 +93,8 @@ owner gets one alert. Demo time runs at 1 real second = 1 demo minute (`DEMO_TIM
 
 - **One service, one port:** Next.js (App Router) pages and API routes, SQLite (better-sqlite3) in
   `data/app.db`, seeded from `data/seed.json` (fictional sample data, phone numbers `+91 90000 000xx`).
-- **Speech → text:** the Wispr Flow app types into the command box (no Wispr API, no audio upload);
-  Chrome's speech recognition as a fallback. **Text → actions:** the rule parser in `lib/parser`
+- **Speech → text:** the Wispr Flow app types into the command box (no Wispr API, no audio upload,
+  no speech API). **Text → actions:** the rule parser in `lib/parser`
   (normalisation, Hindi number words, fuzzy names, truck numbers, intents, clarifications).
 - **Nothing is saved or sent without confirmation** (card with Confirm / Edit / Cancel, or "haan").
 - **WhatsApp is simulated** (`lib/channels`); Hindi messages are in Devanagari so voices read them well.

@@ -22,7 +22,7 @@ export const STRINGS = {
   "lang.label": ["Bhasha", "भाषा", "Language"],
   "settings.open": ["Settings", "सेटिंग", "Settings"],
   "settings.system": ["System", "सिस्टम", "System"],
-  "settings.voiceIn": ["Awaaz: Wispr Flow app / browser", "आवाज़: Wispr Flow ऐप / ब्राउज़र", "Voice: Wispr Flow app / browser"],
+  "settings.voiceIn": ["Awaaz: Wispr Flow app", "आवाज़: Wispr Flow ऐप", "Voice: Wispr Flow app"],
   "settings.parserRules": ["Samajhna: offline rules", "समझना: ऑफ़लाइन नियम", "Parser: offline rules"],
   "settings.voiceOut": ["Bolna: browser", "बोलना: ब्राउज़र", "Voice output: browser"],
   "settings.noKeys": ["Koi API key nahi chahiye", "कोई API key नहीं चाहिए", "No API keys needed"],
@@ -49,22 +49,19 @@ export const STRINGS = {
     "e.g. Sharma ji ka order, Kolar wali site, 70 mm gitti 30 ton, kal subah tak",
   ],
   "cmd.send": ["Bhejo", "भेजें", "Send"],
-  "cmd.mic": ["Bolo", "बोलें", "Speak"],
-  "cmd.listening": ["Sun rahe hain… Roko", "सुन रहे हैं… रोकें", "Listening… Stop"],
+  "cmd.wisprTitle": ["Bolne ke liye Wispr Flow app use kijiye", "बोलने के लिए Wispr Flow ऐप इस्तेमाल कीजिए", "To speak, use the Wispr Flow app"],
+  "cmd.wisprSteps": [
+    "Box mein click karo → Flow shuru karo (desktop: shortcut · Android: floating bubble · iPhone: Flow keyboard) → boliye → Enter dabaiye.",
+    "बॉक्स में क्लिक कीजिए → Flow शुरू कीजिए (डेस्कटॉप: शॉर्टकट · Android: फ़्लोटिंग बबल · iPhone: Flow कीबोर्ड) → बोलिए → Enter दबाइए।",
+    "Click in the box → start Flow (desktop: its shortcut · Android: the floating bubble · iPhone: the Flow keyboard) → speak → press Enter.",
+  ],
+  "cmd.wisprGet": [
+    "App nahi hai? Install karke language mein Hinglish ya Hindi chuniye:",
+    "ऐप नहीं है? इंस्टॉल करके भाषा में Hinglish या Hindi चुनिए:",
+    "Don't have it? Install it and pick Hinglish or Hindi as the language:",
+  ],
+  "cmd.wisprShort": ["Wispr Flow app se boliye, phir Enter", "Wispr Flow ऐप से बोलिए, फिर Enter", "Speak with the Wispr Flow app, then press Enter"],
   "cmd.keys": ["Enter = bhejo · Shift+Enter = nayi line", "Enter = भेजें · Shift+Enter = नई लाइन", "Enter = send · Shift+Enter = new line"],
-  "cmd.lowConfidence": [
-    "Kya aapne yeh kaha? Text check karke Enter dabaiye.",
-    "क्या आपने यह कहा? टेक्स्ट देखकर Enter दबाइए।",
-    "Did you mean this? Check the text, then press Enter.",
-  ],
-  "cmd.noMic": [
-    "Mic Chrome ya Edge mein chalta hai; ya command box mein Wispr Flow app se boliye.",
-    "माइक Chrome या Edge में चलता है; या कमांड बॉक्स में Wispr Flow ऐप से बोलिए।",
-    "The mic works in Chrome or Edge; or use the Wispr Flow app with the command box.",
-  ],
-  "cmd.downloadOffline": ["Offline voice download karo", "ऑफ़लाइन आवाज़ डाउनलोड करें", "Download offline voice"],
-  "cmd.downloading": ["Download ho raha hai…", "डाउनलोड हो रहा है…", "Downloading…"],
-  "cmd.ok": ["Theek hai", "ठीक है", "OK"],
 
   // ── Owner Console ───────────────────────────────────────────────────────────
   "console.title": ["Seth ji ka console", "सेठ जी का कंसोल", "Owner console"],
