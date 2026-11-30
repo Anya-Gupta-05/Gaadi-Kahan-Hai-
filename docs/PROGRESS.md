@@ -314,3 +314,11 @@ After a phase: `npm run lint` → `npm test` → `npm run build` → update this
   receiver / location names on the cards and in the header. Contact replies are shown as typed.
 - **Tests:** 387 (tracking test checks English/Hinglish on every outgoing message of a full trip).
 
+## Logo
+
+- **Status:** done
+- **Date:** 2026-11-30 19:55 IST
+- **Built:** team picked option A of four drafts: an amber location pin holding a slate truck ("kahan?" + "gaadi"), drawn
+  as SVG (`components/ui/LogoMark.tsx`, used by `Brand`). Browser tab: `app/icon.svg` plus a 16/32/48 px `app/favicon.ico`
+  (replaces the create-next-app icon); phone home screen: `app/apple-icon.png` (180 px, slate background).
+
