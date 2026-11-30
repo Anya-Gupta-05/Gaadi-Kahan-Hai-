@@ -11,14 +11,18 @@
  */
 import Database from "better-sqlite3";
 import { mkdirSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { SCHEMA_SQL, SCHEMA_VERSION, TABLES_IN_DELETE_ORDER } from "./schema";
 import { seedDemoTrips } from "../trips/demo";
 import { DATA_DIR, insertSeed, loadSeedFiles, seedIfEmpty, type SeedData } from "./seed";
 
 export type Db = Database.Database;
 
-export const DB_FILE = join(DATA_DIR, "app.db");
+/**
+ * The database file: data/app.db, or $DB_DIR/app.db when DB_DIR is set (a hosting volume mounted
+ * there keeps the data across restarts without hiding the seed files in data/).
+ */
+export const DB_FILE = join(process.env.DB_DIR?.trim() || DATA_DIR, "app.db");
 
 const globalForDb = globalThis as typeof globalThis & { __gaadiDb?: Db };
 
@@ -26,7 +30,7 @@ export type SeedOptions = { /** Also load the demo trips (lib/trips/demo.ts). */
 
 /** Opens (or creates) a database, applies the schema and seeds it if empty. */
 export function openDatabase(file: string = DB_FILE, seedData?: SeedData, { demoTrips = false }: SeedOptions = {}): Db {
-  if (file !== ":memory:") mkdirSync(DATA_DIR, { recursive: true });
+  if (file !== ":memory:") mkdirSync(dirname(file), { recursive: true });
   const db = new Database(file);
   db.pragma("journal_mode = WAL");
   db.pragma("foreign_keys = ON");

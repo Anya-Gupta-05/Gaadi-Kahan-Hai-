@@ -297,3 +297,13 @@ CLAUDE.md section 12.1 updated to match.
   speak with Flow (click the box → start Flow → speak → Enter, and where to get the app). Typing and the example chips
   still work for judges without Flow. `lib/client/useSpeechRecognition.ts` is kept, unused, so the mic can come back.
 
+## 2026-11-30 — Ready for hosting
+
+- **`DB_DIR` (optional):** the database file goes to `$DB_DIR/app.db` when set, so a host's persistent volume can be
+  mounted there without hiding the seed files in `data/`. Unset → `data/app.db` as before (docker compose unchanged).
+- **Port from `$PORT`** in the Dockerfile (default 3000), for hosts that assign one.
+- **`.dockerignore` also excludes `data/app.db-*`** (SQLite WAL/SHM files from a developer machine were being copied
+  into the image).
+- **One shared demo:** a hosted link has one database for every visitor (and one pending command for "the owner"), so
+  two people speaking at the same moment can see each other's cards. Fine for judging one at a time; Reset demo restores it.
+

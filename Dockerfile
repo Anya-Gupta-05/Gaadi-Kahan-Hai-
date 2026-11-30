@@ -19,4 +19,5 @@ RUN npm run build
 
 ENV NODE_ENV=production
 EXPOSE 3000
-CMD ["npx", "next", "start", "-H", "0.0.0.0", "-p", "3000"]
+# PORT is set by some hosts (Railway, Render, Fly); docker compose and local runs use 3000.
+CMD ["sh", "-c", "npx next start -H 0.0.0.0 -p ${PORT:-3000}"]
